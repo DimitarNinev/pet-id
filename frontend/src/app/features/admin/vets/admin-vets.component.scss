@@ -28,7 +28,7 @@
 
     .stat-card {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: var(--spacing-lg);
         padding: var(--spacing-xl);
         background: var(--color-surface);
@@ -41,30 +41,25 @@
             display: grid;
             gap: var(--spacing-xs);
 
-            span {
+            .stat-label {
                 font-size: var(--font-size-base);
                 font-weight: var(--font-weight-semibold);
             }
 
-            strong {
+            .stat-value {
                 color: var(--color-text-primary);
                 font-size: var(--font-size-2xl);
                 font-weight: var(--font-weight-bold);
             }
-        }
 
-        .stat-growth {
-            display: flex;
-            align-items: center;
-            gap: var(--spacing-xs);
-            margin-top: var(--spacing-xs);
-            color: var(--color-success);
-            font-size: var(--font-size-sm);
-            font-weight: var(--font-weight-medium);
-
-            .growth-icon {
-                font-size: var(--font-size-base);
-                font-weight: var(--font-weight-semibold);
+            .stat-growth {
+                display: flex;
+                align-items: center;
+                gap: var(--spacing-xs);
+                margin-top: var(--spacing-xs);
+                color: var(--color-success);
+                font-size: var(--font-size-sm);
+                font-weight: var(--font-weight-medium);
             }
         }
     }

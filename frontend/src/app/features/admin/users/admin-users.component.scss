@@ -10,7 +10,7 @@
 
         .stat-card {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             gap: var(--spacing-lg);
             padding: var(--spacing-xl);
             background: var(--color-surface);
@@ -42,11 +42,6 @@
                     color: var(--color-success);
                     font-size: var(--font-size-sm);
                     font-weight: var(--font-weight-medium);
-
-                    .growth-icon {
-                        font-size: var(--font-size-base);
-                        font-weight: var(--font-weight-semibold);
-                    }
                 }
             }
         }

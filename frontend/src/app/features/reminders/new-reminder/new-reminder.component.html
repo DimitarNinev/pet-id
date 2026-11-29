@@ -20,12 +20,12 @@
       @if (isLoadingAnimals()) {
       <div class="state-message">
         <span class="loader"></span>
-        <p>Зареждане на животните...</p>
+        <p>Зареждане на любимците..</p>
       </div>
       } @else if (animals().length === 0) {
       <div class="empty-state">
-        <h3>Все още нямаш добавени животни</h3>
-        <p>Първо добави животно, за да можеш да създаваш напомняния.</p>
+        <h3>Все още нямаш добавени любимци</h3>
+        <p>Първо добави любимец, за да можеш да създаваш напомняния.</p>
 
         <app-button type="button" type="reset" (btnClick)="cancel()">
           Назад
@@ -35,7 +35,7 @@
       <form [formGroup]="reminderForm" (ngSubmit)="createReminder()">
         @if (!isSelected()) {
         <div class="row-field animal-field">
-          <label class="field-label">Избери животно <span>*</span></label>
+          <label class="field-label">Избери любимец <span>*</span></label>
 
           <div class="animal-selection">
             @for (animal of animals(); track animal.id) {

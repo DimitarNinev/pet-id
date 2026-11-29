@@ -26,7 +26,7 @@
       </a>
 
       <a class="nav-item" routerLink="/animals">
-        Моите животни
+        Моите любимци
       </a>
 
       <!-- <a class="nav-item" routerLink="/medical-records">
@@ -161,7 +161,7 @@
             </svg>
           </span>
           <div>
-            <p>Моите животни</p>
+            <p>Любимци</p>
             <strong>{{ pets().length }}</strong>
             <small>Регистрирани любимци</small>
           </div>
@@ -256,7 +256,7 @@
         <article class="panel pets-panel">
           <div class="panel-heading">
             <div>
-              <h2>Моите животни</h2>
+              <h2>Моите любимци</h2>
               <p>Всички твои любимци на едно място.</p>
             </div>
           </div>
@@ -271,9 +271,9 @@
           } @else if (pets().length === 0) {
           <div class="pets-empty">
             <h3>Все още нямаш регистрирани любимци</h3>
-            <p>Добави първото си животно и съхранявай медицинската му история на едно място.</p>
+            <p>Добави първия си любимец и съхранявай медицинската му история на едно място.</p>
             <a routerLink="/animals/new" class="add-pet-button">
-              <span>＋</span> Добави животно
+              <span>＋</span> Добави любимец
             </a>
           </div>
           } @else {
@@ -448,7 +448,7 @@
 
             <div class="quick-actions">
               <a routerLink="/animals/new" class="quick-action">
-                <strong>Добави животно</strong><span>➔</span>
+                <strong>Добави любимец</strong><span>➔</span>
               </a>
 
               <a routerLink="/reminders/new" class="quick-action">
