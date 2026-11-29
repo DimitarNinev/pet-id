@@ -1,7 +1,8 @@
 .button {
     margin-top: 14px;
-    padding: 10px 22px;
-    border: 0;
+    height: 44px;
+    padding: 0 22px;
+    border: 1px solid var(--color-primary);
     border-radius: 10px;
     background: var(--color-primary);
     color: var(--color-surface);
@@ -34,14 +35,13 @@
     }
 
     &.btn--small {
-        padding: 6px 20px;
+        height: 34px;
         margin-top: 6px;
     }
 
     &.reset {
         background: var(--color-surface);
         color: var(--color-text-primary);
-        border: 1px solid var(--color-primary);
 
         &:hover:not(:disabled) {
             background: var(--color-surface);

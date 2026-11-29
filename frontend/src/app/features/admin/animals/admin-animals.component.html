@@ -13,7 +13,7 @@
                 <strong class="stat-value">{{ totalAnimals() }}</strong>
 
                 <span class="stat-growth">
-                    <span class="growth-icon">↗</span>
+                    <span class="growth-icon">&#8599;</span>
                     +{{ newAnimalsThisMonth() }} нови този месец
                 </span>
             </div>
@@ -30,6 +30,13 @@
             <div>
                 <span class="stat-label">Котки</span>
                 <strong class="stat-value">{{ totalCats() }}</strong>
+            </div>
+        </article>
+
+        <article class="stat-card">
+            <div>
+                <span class="stat-label">Други</span>
+                <strong class="stat-value">{{ totalOther() }}</strong>
             </div>
         </article>
     </section>

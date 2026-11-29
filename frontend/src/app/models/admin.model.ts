@@ -1,4 +1,3 @@
-
 export interface AdminStatistics {
     users: {
         total: number;
@@ -23,7 +22,6 @@ export interface AdminStatistics {
         total: number;
     };
 }
-
 
 export interface PendingVet {
     id: string;

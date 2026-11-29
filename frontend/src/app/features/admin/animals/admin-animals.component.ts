@@ -81,6 +81,13 @@ export class AdminAnimalsComponent implements OnInit {
       ).length,
   );
 
+  readonly totalOther = computed(() =>
+    this.animals().filter(
+      (animal) => !['котка', 'куче'].includes(animal.species.toLowerCase())
+    ).length
+  );
+
+
   ngOnInit(): void {
     this.loadAnimals();
   }
