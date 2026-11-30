@@ -123,7 +123,6 @@
 
             .info-row {
               display: flex;
-              align-items: center;
               margin-top: var(--spacing-sm);
               color: var(--color-text-secondary);
               font-size: var(--font-size-xs);
@@ -135,7 +134,8 @@
 
               a {
                 color: var(--color-primary);
-                text-decoration: none;
+                display: flex;
+                gap: var(--spacing-xs);
 
                 &:hover {
                   text-decoration: underline;

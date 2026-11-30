@@ -9,6 +9,8 @@
 
     <div class="create-record-section">
       @if (userRole() == 'OWNER') {
+      <h2 class="name">{{animalName()}}</h2>
+
       <app-button class="button" type="submit" [small]="true" (click)="newRecordsForm()">
         + Добави лична бележка
       </app-button>

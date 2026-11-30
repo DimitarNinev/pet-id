@@ -21,6 +21,7 @@ import {
   MedicalRecordsService,
 } from '../../../core/services/medical-records.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { AnimalsService } from '../../../core/services/animals.service';
 
 const recordTypeLabels: Record<MedicalRecordType, string> = {
   OWNER_NOTE: 'Лична бележка',
@@ -46,12 +47,14 @@ const recordTypeLabels: Record<MedicalRecordType, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MedicalRecordsComponent implements OnInit {
+  private readonly animalsService = inject(AnimalsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly medicalRecordsService = inject(MedicalRecordsService);
   private readonly authService = inject(AuthService);
 
+  readonly animalName = signal('');
   readonly animalId = signal('');
   readonly records = signal<MedicalRecord[]>([]);
   readonly isLoading = signal(true);
@@ -107,6 +110,9 @@ export class MedicalRecordsComponent implements OnInit {
       )
       .subscribe();
 
+    this.animalsService.getById(this.animalId()).subscribe(animal => {
+      this.animalName.set(animal.name || 'test');
+    })
   }
 
   loadRecords(): void {

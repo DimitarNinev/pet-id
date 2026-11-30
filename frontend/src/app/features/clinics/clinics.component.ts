@@ -109,4 +109,16 @@ export class ClinicsComponent implements OnInit {
         this.currentPage.set(1);
         this.loadVets();
     }
+
+    getGoogleMapsUrl(vet: Vet): string {
+        const searchQuery = [
+            vet.clinicName,
+            vet.clinicAddress,
+            vet.city,
+        ]
+            .filter(Boolean)
+            .join(', ');
+
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchQuery)}`;
+    }
 }
