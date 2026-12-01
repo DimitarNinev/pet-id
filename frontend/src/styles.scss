@@ -153,6 +153,7 @@ main {
   margin: 0 auto;
   padding-top: 110px;
   padding-bottom: var(--spacing-xl);
+  animation: pageScaleIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 
   .header {
     margin-top: 0;
@@ -167,6 +168,33 @@ main {
     p {
       color: var(--color-text-secondary);
       margin: 0;
+    }
+  }
+
+  img {
+    opacity: 0;
+    transform: scale(1.03);
+    filter: blur(3px);
+    transition: opacity 0.35s ease-out, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease-out;
+
+    &.loaded {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0);
+    }
+  }
+
+  @keyframes pageScaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+      filter: blur(4px);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0);
     }
   }
 }
@@ -212,6 +240,7 @@ main {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
     transition: none;
+    animation: none;
 
     &:hover {
       transform: none;

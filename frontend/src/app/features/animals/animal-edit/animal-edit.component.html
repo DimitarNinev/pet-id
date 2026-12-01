@@ -24,9 +24,9 @@
 
         <div class="photo-content">
           @if (photoPreview(); as preview) {
-          <img [src]="preview" alt="Преглед на новата снимка" class="animal-photo">
+          <img [src]="preview" alt="Преглед на новата снимка" class="animal-photo" onload="this.classList.add('loaded')">
           } @else if (photoUrl(); as currentPhoto) {
-          <img [src]="currentPhoto" alt="Снимка на любимеца" class="animal-photo">
+          <img [src]="currentPhoto" alt="Снимка на любимеца" class="animal-photo" onload="this.classList.add('loaded')">
           } @else if (isLoadingPhoto()) {
           <div class="photo-placeholder photo-loading">
             <span class="photo-spinner"></span>

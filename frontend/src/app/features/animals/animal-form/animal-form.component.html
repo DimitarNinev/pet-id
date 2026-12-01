@@ -72,7 +72,7 @@
         <div class="photo-upload">
           @if (photoPreview(); as preview) {
           <div class="photo-preview">
-            <img [src]="preview" alt="Преглед на снимката на любимеца">
+            <img [src]="preview" alt="Преглед на снимката на любимеца" onload="this.classList.add('loaded')">
 
             <button type="button" class="remove-photo" (click)="removeSelectedPhoto()">
               Премахни снимката

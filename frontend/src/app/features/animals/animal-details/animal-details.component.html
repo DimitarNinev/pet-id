@@ -23,7 +23,7 @@
       <div class="animal-hero">
         <div class="animal-avatar">
           @if (photoUrl(); as imageUrl) {
-          <img [src]="imageUrl" [alt]="'Снимка на ' + pet.name" (error)="photoUrl.set(null)" class="animal-photo">
+          <img [src]="imageUrl" [alt]="'Снимка на ' + pet.name" (error)="photoUrl.set(null)" class="animal-photo" onload="this.classList.add('loaded')">
           } @else {
           <svg width="60" height="60" fill="var(--color-text-primary)" viewBox="0 0 32 32" id="icon" xmlns="http://www.w3.org/2000/svg">
             <g id="SVGRepo_bgCarrier" stroke-width="0"></g>

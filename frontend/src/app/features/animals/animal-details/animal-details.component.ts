@@ -80,7 +80,6 @@ export class AnimalDetailsComponent implements OnInit {
               this.isLoading.set(true);
               this.errorMessage.set('');
 
-              // Използваме подадените данни само при първоначалната навигация.
               const navigationState = history.state as {
                 animal?: Animal;
                 photoUrl?: string | null;
@@ -95,7 +94,6 @@ export class AnimalDetailsComponent implements OnInit {
                   navigationState.photoUrl ?? null,
                 );
 
-                // При retryLoad() продължаваме да презареждаме от API.
                 return EMPTY;
               }
 
@@ -127,7 +125,6 @@ export class AnimalDetailsComponent implements OnInit {
                   return EMPTY;
                 }),
                 finalize(() => {
-                  // При навигация с готови данни isLoading вече е false.
                   this.isLoading.set(false);
                 }),
               );

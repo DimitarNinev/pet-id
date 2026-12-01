@@ -287,7 +287,7 @@
             <article class="pet-card">
               <div class="pet-image-placeholder">
                 @if (pet.photoUrl) {
-                <img [src]="pet.photoUrl" [alt]="'Снимка на ' + pet.name" class="pet-photo">
+                <img [src]="pet.photoUrl" [alt]="'Снимка на ' + pet.name" class="pet-photo" onload="this.classList.add('loaded')">
                 } @else {
                 <svg width="80" height="80" fill="#000000" viewBox="0 0 32 32" id="icon"
                   xmlns="http://www.w3.org/2000/svg">

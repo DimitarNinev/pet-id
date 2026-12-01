@@ -49,13 +49,12 @@
       <div class="animal-card-header">
         <div class="animal-avatar">
           @if (photoUrl(); as imageUrl) {
-          <img [src]="imageUrl" [alt]="'Снимка на ' + animal()!.name" class="animal-photo" (error)="photoUrl.set(null)">
+          <img [src]="imageUrl" [alt]="'Снимка на ' + animal()!.name" class="animal-photo" (error)="photoUrl.set(null)" onload="this.classList.add('loaded')">
           } @else {
           <svg width="80" height="80" fill="#000000" viewBox="0 0 32 32" id="icon" xmlns="http://www.w3.org/2000/svg">
             <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
             <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
             <g id="SVGRepo_iconCarrier">
-              <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
               <defs>
                 <style>
                   .cls-1 {
