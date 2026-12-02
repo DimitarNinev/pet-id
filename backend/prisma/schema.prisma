@@ -58,6 +58,10 @@ model User {
 
   tokenVersion Int @default(0)
 
+  failedLoginAttempts Int       @default(0)
+  lastFailedLoginAt   DateTime?
+  lockedUntil         DateTime?
+
   clinicName    String?
   clinicAddress String?
   city          String?

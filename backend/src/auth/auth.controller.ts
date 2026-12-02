@@ -7,6 +7,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle, hours, minutes } from '@nestjs/throttler';
 
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -30,11 +31,15 @@ interface AuthenticatedRequest {
 export class AuthController {
   constructor(private readonly authService: AuthService) { }
 
+  // 5 регистрации на час от един IP – спира масово създаване на профили.
+  @Throttle({ default: { limit: 5, ttl: hours(1) } })
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
+  // 10 опита на минута от един IP. Заключването по акаунт е в AuthService.
+  @Throttle({ default: { limit: 10, ttl: minutes(1) } })
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
@@ -55,6 +60,8 @@ export class AuthController {
     return this.authService.updateProfile(request.user.sub, dto);
   }
 
+  // Изисква текущата парола – ограничаваме налучкването ѝ с откраднат токен.
+  @Throttle({ default: { limit: 5, ttl: minutes(15) } })
   @Patch('change-password')
   @UseGuards(JwtAuthGuard)
   changePassword(
@@ -64,11 +71,14 @@ export class AuthController {
     return this.authService.changePassword(request.user.sub, dto);
   }
 
+  // 5 заявки на 15 минути от един IP. Лимитът по имейл е в AuthService.
+  @Throttle({ default: { limit: 5, ttl: minutes(15) } })
   @Post('forgot-password')
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPassword(dto);
   }
 
+  @Throttle({ default: { limit: 10, ttl: minutes(15) } })
   @Post('reset-password')
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto);

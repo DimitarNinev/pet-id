@@ -3,6 +3,8 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { hash, compare } from 'bcryptjs';
@@ -15,6 +17,20 @@ import { createHash, randomBytes } from 'node:crypto';
 import { EmailService } from '../email/email.service.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
+
+// Заключване на профил след грешни пароли.
+const MAX_FAILED_LOGIN_ATTEMPTS = 5;
+const FAILED_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+
+// Лимит на писмата за нова парола към един имейл.
+const MAX_RESET_REQUESTS_PER_WINDOW = 3;
+const RESET_REQUEST_WINDOW_MS = 60 * 60 * 1000;
+
+const FORGOT_PASSWORD_RESPONSE = {
+  message:
+    'Ако съществува профил с този имейл, ще получиш инструкции за възстановяване на паролата.',
+};
 
 @Injectable()
 export class AuthService {
@@ -101,13 +117,39 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const email = dto.email.trim().toLowerCase();
+    const now = new Date();
 
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
-    if (!user || !(await compare(dto.password, user.passwordHash))) {
+    if (!user) {
       throw new UnauthorizedException('Невалиден имейл или парола.');
+    }
+
+    // Докато профилът е заключен, не проверяваме паролата изобщо –
+    // иначе заключването няма смисъл.
+    if (user.lockedUntil && user.lockedUntil > now) {
+      throw this.createLockedException(user.lockedUntil, now);
+    }
+
+    const isPasswordValid = await compare(dto.password, user.passwordHash);
+
+    if (!isPasswordValid) {
+      // Хвърля 429, ако това е последният позволен опит.
+      await this.registerFailedLogin(user, now);
+      throw new UnauthorizedException('Невалиден имейл или парола.');
+    }
+
+    if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: 0,
+          lastFailedLoginAt: null,
+          lockedUntil: null,
+        },
+      });
     }
 
     return this.createSession({
@@ -123,6 +165,56 @@ export class AuthService {
       city: user.city,
       tokenVersion: user.tokenVersion,
     });
+  }
+
+  private async registerFailedLogin(
+    user: {
+      id: string;
+      lastFailedLoginAt: Date | null;
+    },
+    now: Date,
+  ) {
+    // Стари грешни опити (извън 15-минутния прозорец) не се броят.
+    const windowStart = new Date(now.getTime() - FAILED_LOGIN_WINDOW_MS);
+    const isInsideWindow =
+      user.lastFailedLoginAt !== null && user.lastFailedLoginAt > windowStart;
+
+    // increment е атомарен – паралелни заявки не могат да "изгубят" опит.
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: isInsideWindow ? { increment: 1 } : 1,
+        lastFailedLoginAt: now,
+      },
+      select: { failedLoginAttempts: true },
+    });
+
+    if (updated.failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
+      const lockedUntil = new Date(now.getTime() + LOCKOUT_DURATION_MS);
+
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          lockedUntil,
+          failedLoginAttempts: 0,
+          lastFailedLoginAt: null,
+        },
+      });
+
+      throw this.createLockedException(lockedUntil, now);
+    }
+  }
+
+  private createLockedException(lockedUntil: Date, now: Date) {
+    const minutesLeft = Math.max(
+      1,
+      Math.ceil((lockedUntil.getTime() - now.getTime()) / 60_000),
+    );
+
+    return new HttpException(
+      `Твърде много неуспешни опити за вход. Опитай отново след ${minutesLeft} мин. или възстанови паролата си.`,
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
   }
 
   async getCurrentUser(userId: string) {
@@ -264,10 +356,24 @@ export class AuthService {
     });
 
     if (!user) {
-      return {
-        message:
-          'Ако съществува профил с този имейл, ще получиш инструкции за възстановяване на паролата.',
-      };
+      return FORGOT_PASSWORD_RESPONSE;
+    }
+
+    const now = new Date();
+
+    // Не повече от 3 писма на час към един имейл. Отговорът е същият,
+    // за да не се издава дали лимитът е достигнат (и дали профилът съществува).
+    const recentRequests = await this.prisma.passwordResetToken.count({
+      where: {
+        userId: user.id,
+        createdAt: {
+          gte: new Date(now.getTime() - RESET_REQUEST_WINDOW_MS),
+        },
+      },
+    });
+
+    if (recentRequests >= MAX_RESET_REQUESTS_PER_WINDOW) {
+      return FORGOT_PASSWORD_RESPONSE;
     }
 
     const rawToken = randomBytes(32).toString('hex');
@@ -276,7 +382,6 @@ export class AuthService {
       .update(rawToken)
       .digest('hex');
 
-    const now = new Date();
     const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
 
     // Обезсилваме предишните неизползвани токени.
@@ -307,10 +412,7 @@ export class AuthService {
       // Не разкриваме дали имейлът принадлежи на регистриран профил.
     }
 
-    return {
-      message:
-        'Ако съществува профил с този имейл, ще получиш инструкции за възстановяване на паролата.',
-    };
+    return FORGOT_PASSWORD_RESPONSE;
   }
 
   async resetPassword(dto: ResetPasswordDto) {
@@ -359,6 +461,10 @@ export class AuthService {
         data: {
           passwordHash: newPasswordHash,
           tokenVersion: { increment: 1 },
+          // Човекът е доказал, че имейлът е негов – отключваме профила.
+          failedLoginAttempts: 0,
+          lastFailedLoginAt: null,
+          lockedUntil: null,
         },
       });
 
