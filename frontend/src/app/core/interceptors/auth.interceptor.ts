@@ -47,7 +47,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const sendWithFreshToken = () =>
     auth.refreshAccessToken().pipe(
       catchError((error: unknown) => {
-        auth.clearSession();
+        // Само 401 значи, че сесията е невалидна. 502/503/504 или липса на
+        // връзка (напр. докато сървърът се събужда) не са причина за изход –
+        // следващата заявка ще опита refresh отново.
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          auth.clearSession();
+        }
         return throwError(() => error);
       }),
       switchMap((freshToken) => next(withToken(req, freshToken))),

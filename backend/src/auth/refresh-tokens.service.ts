@@ -6,14 +6,18 @@ import { PrismaService } from '../prisma/prisma.service.js';
 const REMEMBER_ME_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 // Без "Запомни ме": докато браузърът е отворен, но най-много 12 часа.
 const SESSION_ONLY_LIFETIME_MS = 12 * 60 * 60 * 1000;
-// Два таба или прекъсната връзка могат легитимно да ползват
-// един и същ токен почти едновременно.
-const REUSE_GRACE_PERIOD_MS = 30 * 1000;
+// Два таба могат да обновят почти едновременно – и двата отговора са легитимни.
+const CONCURRENT_REFRESH_GRACE_MS = 30 * 1000;
+// Отговорът с новия токен може да се изгуби (проксито прекъсва, докато
+// сървърът се събужда). Ако новият токен още не е ползван, позволяваме
+// повторен опит със стария в рамките на този прозорец.
+const LOST_RESPONSE_RETRY_WINDOW_MS = 5 * 60 * 1000;
 // Сменени и отменени токени се пазят 7 дни, за да се разпознава
 // повторна употреба, после се трият.
 const STALE_TOKEN_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface IssuedRefreshToken {
+  id: string;
   token: string;
   expiresAt: Date;
   rememberMe: boolean;
@@ -38,7 +42,7 @@ export class RefreshTokensService {
       : SESSION_ONLY_LIFETIME_MS;
     const expiresAt = new Date(Date.now() + lifetime);
 
-    await this.prisma.refreshToken.create({
+    const created = await this.prisma.refreshToken.create({
       data: {
         userId,
         familyId,
@@ -46,15 +50,16 @@ export class RefreshTokensService {
         rememberMe,
         expiresAt,
       },
+      select: { id: true },
     });
 
-    return { token, expiresAt, rememberMe };
+    return { id: created.id, token, expiresAt, rememberMe };
   }
 
   /**
    * Проверява токена, маркира го като използван и издава нов от същата верига.
-   * Ако вече използван токен се появи отново (извън толеранса), приемаме,
-   * че е откраднат, и отменяме цялата верига.
+   * Ако вече сменен токен се появи отново и не е легитимен повторен опит,
+   * приемаме, че е откраднат, и отменяме цялата верига.
    */
   async rotate(
     token: string,
@@ -76,17 +81,12 @@ export class RefreshTokensService {
     });
 
     if (claimed.count !== 1) {
-      const current = await this.prisma.refreshToken.findUnique({
-        where: { id: existing.id },
-        select: { rotatedAt: true, revokedAt: true },
-      });
+      const isLegitimateRetry = await this.allowRepeatedRotation(
+        existing.id,
+        now,
+      );
 
-      const rotatedRecently =
-        current?.rotatedAt != null &&
-        current.revokedAt == null &&
-        now.getTime() - current.rotatedAt.getTime() <= REUSE_GRACE_PERIOD_MS;
-
-      if (!rotatedRecently) {
+      if (!isLegitimateRetry) {
         await this.revokeFamily(existing.familyId);
         throw this.invalidSession();
       }
@@ -98,9 +98,67 @@ export class RefreshTokensService {
       existing.familyId,
     );
 
+    await this.prisma.refreshToken.update({
+      where: { id: existing.id },
+      data: { replacedById: refresh.id },
+    });
+
     await this.cleanupForUser(existing.userId);
 
     return { userId: existing.userId, refresh };
+  }
+
+  /**
+   * Решава дали вече сменен токен може да бъде сменен отново.
+   */
+  private async allowRepeatedRotation(
+    tokenId: string,
+    now: Date,
+  ): Promise<boolean> {
+    const current = await this.prisma.refreshToken.findUnique({
+      where: { id: tokenId },
+      select: { rotatedAt: true, revokedAt: true, replacedById: true },
+    });
+
+    if (!current?.rotatedAt || current.revokedAt) {
+      return false;
+    }
+
+    const sinceRotation = now.getTime() - current.rotatedAt.getTime();
+
+    // Почти едновременни заявки (два таба) – оставяме и двата нови токена.
+    if (sinceRotation <= CONCURRENT_REFRESH_GRACE_MS) {
+      return true;
+    }
+
+    if (sinceRotation > LOST_RESPONSE_RETRY_WINDOW_MS) {
+      return false;
+    }
+
+    // Сменен е, но наследник не е записан (сървърът е спрял по средата) –
+    // никой няма по-нов токен, повторният опит е безопасен.
+    if (!current.replacedById) {
+      return true;
+    }
+
+    const successor = await this.prisma.refreshToken.findUnique({
+      where: { id: current.replacedById },
+      select: { rotatedAt: true, revokedAt: true },
+    });
+
+    // Наследникът вече е ползван – някой наистина има по-нов токен.
+    if (!successor || successor.rotatedAt || successor.revokedAt) {
+      return false;
+    }
+
+    // Наследникът никога не е ползван – отговорът най-вероятно се е изгубил.
+    // Отменяме го и ще издадем нов.
+    await this.prisma.refreshToken.updateMany({
+      where: { id: current.replacedById, revokedAt: null },
+      data: { revokedAt: now },
+    });
+
+    return true;
   }
 
   /** Връща rememberMe на активен токен или null. */

@@ -272,6 +272,7 @@ model RefreshToken {
   rememberMe Boolean   @default(true)
   expiresAt  DateTime
   rotatedAt  DateTime?
+  replacedById String?
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
 
