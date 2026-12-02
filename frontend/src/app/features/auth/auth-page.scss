@@ -306,6 +306,23 @@
                 .form-error {
                     margin: var(--spacing-sm) 0 0;
                 }
+
+                .remember-me {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: var(--spacing-sm);
+                    font-size: var(--font-size-sm);
+                    cursor: pointer;
+                    user-select: none;
+
+                    input {
+                        width: var(--spacing-lg);
+                        height: var(--spacing-lg);
+                        margin: 0;
+                        accent-color: var(--color-primary);
+                        cursor: pointer;
+                    }
+                }
             }
 
             .switch-auth,

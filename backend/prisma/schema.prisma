@@ -74,6 +74,7 @@ model User {
   createdMedicalRecords MedicalRecord[]      @relation("MedicalRecordAuthor")
   personalReminders     Reminder[]
   passwordResetTokens PasswordResetToken[]
+  refreshTokens       RefreshToken[]
 }
 
 model Organization {
@@ -259,5 +260,24 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+
+  familyId   String
+  tokenHash  String    @unique
+  rememberMe Boolean   @default(true)
+  expiresAt  DateTime
+  rotatedAt  DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
   @@index([expiresAt])
 }

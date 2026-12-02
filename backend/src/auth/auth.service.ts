@@ -17,6 +17,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import { EmailService } from '../email/email.service.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import {
+  RefreshTokensService,
+  type IssuedRefreshToken,
+} from './refresh-tokens.service.js';
 
 // Заключване на профил след грешни пароли.
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
@@ -32,27 +36,54 @@ const FORGOT_PASSWORD_RESPONSE = {
     'Ако съществува профил с този имейл, ще получиш инструкции за възстановяване на паролата.',
 };
 
+// Полетата, които влизат в сесията. tokenVersion не се връща към клиента.
+const SESSION_USER_SELECT = {
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  phone: true,
+  role: true,
+  vetApproved: true,
+  clinicName: true,
+  clinicAddress: true,
+  city: true,
+  tokenVersion: true,
+} as const;
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+  role: 'OWNER' | 'VET' | 'ADMIN';
+  vetApproved: boolean;
+  clinicName: string | null;
+  clinicAddress: string | null;
+  city: string | null;
+  tokenVersion: number;
+}
+
+export interface SessionResult {
+  accessToken: string;
+  user: Omit<SessionUser, 'tokenVersion'>;
+  refresh: IssuedRefreshToken;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly emailService: EmailService,
+    private readonly refreshTokens: RefreshTokensService,
   ) { }
 
-  private async createSession(user: {
-    id: string;
-    email: string;
-    firstName: string;
-    lastName: string;
-    phone: string | null;
-    role: 'OWNER' | 'VET' | 'ADMIN';
-    vetApproved: boolean;
-    clinicName: string | null;
-    clinicAddress: string | null;
-    city: string | null;
-    tokenVersion: number;
-  }) {
+  private async buildSession(
+    user: SessionUser,
+    refresh: IssuedRefreshToken,
+  ): Promise<SessionResult> {
     const { tokenVersion, ...publicUser } = user;
 
     const accessToken = await this.jwt.signAsync({
@@ -62,10 +93,16 @@ export class AuthService {
       tokenVersion,
     });
 
-    return {
-      accessToken,
-      user: publicUser,
-    };
+    return { accessToken, user: publicUser, refresh };
+  }
+
+  /** Нов вход: нова верига от refresh токени. */
+  private async createSession(
+    user: SessionUser,
+    rememberMe: boolean,
+  ): Promise<SessionResult> {
+    const refresh = await this.refreshTokens.issue(user.id, rememberMe);
+    return this.buildSession(user, refresh);
   }
 
   async register(dto: RegisterDto) {
@@ -97,22 +134,10 @@ export class AuthService {
         role: dto.role,
         vetApproved: false,
       },
-      select: {
-        id: true,
-        email: true,
-        firstName: true,
-        lastName: true,
-        phone: true,
-        role: true,
-        vetApproved: true,
-        clinicName: true,
-        clinicAddress: true,
-        city: true,
-        tokenVersion: true,
-      },
+      select: SESSION_USER_SELECT,
     });
 
-    return this.createSession(user);
+    return this.createSession(user, true);
   }
 
   async login(dto: LoginDto) {
@@ -152,19 +177,50 @@ export class AuthService {
       });
     }
 
-    return this.createSession({
-      id: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      phone: user.phone,
-      role: user.role,
-      vetApproved: user.vetApproved,
-      clinicName: user.clinicName,
-      clinicAddress: user.clinicAddress,
-      city: user.city,
-      tokenVersion: user.tokenVersion,
+    await this.refreshTokens.cleanupForUser(user.id);
+
+    // Изброяваме полетата изрично, за да не изтече passwordHash към клиента.
+    return this.createSession(
+      {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        phone: user.phone,
+        role: user.role,
+        vetApproved: user.vetApproved,
+        clinicName: user.clinicName,
+        clinicAddress: user.clinicAddress,
+        city: user.city,
+        tokenVersion: user.tokenVersion,
+      },
+      dto.rememberMe ?? true,
+    );
+  }
+
+  async refresh(refreshToken: string | null) {
+    if (!refreshToken) {
+      throw new UnauthorizedException('Сесията е изтекла. Моля, влез отново.');
+    }
+
+    const { userId, refresh } = await this.refreshTokens.rotate(refreshToken);
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: SESSION_USER_SELECT,
     });
+
+    if (!user) {
+      throw new UnauthorizedException('Сесията е изтекла. Моля, влез отново.');
+    }
+
+    return this.buildSession(user, refresh);
+  }
+
+  async logout(refreshToken: string | null) {
+    if (refreshToken) {
+      await this.refreshTokens.revokeByToken(refreshToken);
+    }
   }
 
   private async registerFailedLogin(
@@ -296,7 +352,11 @@ export class AuthService {
     });
   }
 
-  async changePassword(userId: string, dto: ChangePasswordDto) {
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    currentRefreshToken: string | null,
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
     });
@@ -320,6 +380,11 @@ export class AuthService {
       );
     }
 
+    // Запазваме избора "Запомни ме" на текущото устройство.
+    const currentRememberMe = currentRefreshToken
+      ? await this.refreshTokens.findRememberMe(currentRefreshToken)
+      : null;
+
     const newPasswordHash = await hash(dto.newPassword, 12);
 
     const updatedUser = await this.prisma.user.update({
@@ -328,24 +393,14 @@ export class AuthService {
         passwordHash: newPasswordHash,
         tokenVersion: { increment: 1 },
       },
-      select: {
-        id: true,
-        email: true,
-        firstName: true,
-        lastName: true,
-        phone: true,
-        role: true,
-        vetApproved: true,
-        clinicName: true,
-        clinicAddress: true,
-        city: true,
-        tokenVersion: true,
-      },
+      select: SESSION_USER_SELECT,
     });
 
-    return this.createSession(updatedUser);
-  }
+    // Излизаме от всички устройства и даваме нова сесия само на текущото.
+    await this.refreshTokens.revokeAllForUser(userId);
 
+    return this.createSession(updatedUser, currentRememberMe ?? true);
+  }
 
   async forgotPassword(dto: ForgotPasswordDto) {
     const email = dto.email.trim().toLowerCase();
@@ -468,6 +523,17 @@ export class AuthService {
         },
       });
 
+      // Излизаме от всички устройства – старата парола може да е изтекла.
+      await tx.refreshToken.updateMany({
+        where: {
+          userId: resetToken.userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: now,
+        },
+      });
+
       await tx.passwordResetToken.updateMany({
         where: {
           userId: resetToken.userId,
@@ -483,5 +549,4 @@ export class AuthService {
       message: 'Паролата е променена успешно. Можеш да влезеш в профила си.',
     };
   }
-
 }

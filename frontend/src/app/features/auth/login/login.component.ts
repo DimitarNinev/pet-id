@@ -34,6 +34,7 @@ export class LoginComponent {
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
+    rememberMe: [true],
   });
 
   pwaService = inject(PwaInstallService);

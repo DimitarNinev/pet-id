@@ -55,6 +55,13 @@
           }
         </div>
 
+        <div class="row-field">
+          <label class="remember-me">
+            <input type="checkbox" formControlName="rememberMe" />
+            <span>Запомни ме</span>
+          </label>
+        </div>
+
         <app-button class="button" type="submit" [block]="true" [disabled]="loading()">
           {{ loading() ? 'Влизане...' : 'Влез в профила си' }}
         </app-button>
