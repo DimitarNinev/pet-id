@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './features/auth/login/login.component';
 import { RegisterComponent } from './features/auth/register/register.component';
-import { authenticatedGuard, ownerGuard, pendingApprovalGuard, vetGuard } from './core/guards/auth.guards';
+import { authenticatedGuard, guestGuard, ownerGuard, pendingApprovalGuard, vetGuard } from './core/guards/auth.guards';
 import { adminGuard } from './core/guards/admin.guard';
 
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent },
-  { path: 'register', component: RegisterComponent },
+  { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
+  { path: 'register', component: RegisterComponent, canActivate: [guestGuard] },
   {
     path: 'forgot-password',
     loadComponent: () =>

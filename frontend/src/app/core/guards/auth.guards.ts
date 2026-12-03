@@ -67,3 +67,25 @@ export const pendingApprovalGuard: CanActivateFn = () => {
     ? true
     : router.createUrlTree([auth.hasRole('VET') ? '/vet/dashboard' : '/dashboard']);
 };
+
+/**
+ * За login и register: ако вече има влязъл потребител, го пращаме направо на неговото табло.
+ */
+export const guestGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isLoggedIn()) return true;
+
+  if (auth.hasRole('ADMIN')) {
+    return router.createUrlTree(['/admin/dashboard']);
+  }
+
+  if (auth.hasRole('VET')) {
+    return router.createUrlTree([
+      auth.isVetApproved() ? '/vet/dashboard' : '/pending-approval',
+    ]);
+  }
+
+  return router.createUrlTree(['/dashboard']);
+};
