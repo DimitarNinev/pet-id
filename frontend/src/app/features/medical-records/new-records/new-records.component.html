@@ -13,7 +13,6 @@
     <section class="panel form-panel">
       <div class="panel-heading">
         <h2>Избери любимец</h2>
-        <p>За кой любимец искаш да добавиш лична бележка?</p>
       </div>
 
       @if (isLoadingAnimals()) {
@@ -34,18 +33,22 @@
         </a>
       </div>
       } @else {
-      <div class="animal-selection">
-        @for (animal of animals(); track animal.id) {
-        <button type="button" class="animal-card" (click)="selectAnimal(animal.id)">
+      <div class="row-field animal-field">
+        <label class="field-label">Избери любимец <span>*</span></label>
 
-          <span class="animal-info">
-            <strong>{{ animal.name }}</strong>
-            <small>Pet ID: {{ animal.petId }}</small>
-          </span>
+        <div class="animal-selection">
+          @for (animal of animals(); track animal.id) {
+          <a class="animal-card" (click)="selectAnimal(animal.id)">
 
-          <span class="selection-indicator">›</span>
-        </button>
-        }
+            <span class="animal-info">
+              <strong>{{ animal.name }}</strong>
+              <small>Pet ID: {{ animal.petId }}</small>
+            </span>
+
+            <span class="selection-indicator">›</span>
+          </a>
+          }
+        </div>
       </div>
       }
 

@@ -149,6 +149,10 @@
             border-left-color: var(--color-danger);
           }
 
+          &.completed {
+            border-left-color: var(--color-success);
+          }
+
           .reminder-icon {
             display: grid;
             place-items: center;
@@ -199,12 +203,27 @@
               color: var(--color-text-secondary);
               font-size: var(--font-size-xs);
             }
+
+            .closure-info {
+              margin-top: var(--spacing-sm);
+              color: var(--color-text-secondary);
+              font-size: var(--font-size-xs);
+              line-height: var(--line-height-normal);
+
+              strong {
+                color: var(--color-text-primary);
+              }
+
+              p {
+                margin: 4px 0 0;
+              }
+            }
           }
 
           .reminder-status {
             display: flex;
             flex-direction: column;
-            text-align: end;
+            align-items: end;
             gap: var(--spacing-sm);
 
             small {
@@ -226,14 +245,29 @@
                 background: var(--bg-red);
                 color: var(--color-danger);
               }
+
+              &.completed {
+                background: var(--bg-green);
+                color: var(--color-success);
+              }
             }
 
-            .btn-text {
-              display: block;
+            .action-btns {
+              display: flex;
+              gap: var(--spacing-sm);
+
+              .btn {
+                padding: var(--spacing-sm) var(--spacing-md);
+                border: 1px solid var(--color-text-secondary);
+                border-radius: var(--radius-md);
+                font-size: var(--font-size-xs);
+                text-align: center;
+                font-weight: var(--font-weight-semibold);
+              }
             }
 
-            .btn-icon {
-              display: none;
+            .archive-hint {
+              cursor: help;
             }
           }
         }
@@ -253,10 +287,6 @@
         h3 {
           margin: var(--spacing-md) 0 var(--spacing-sm);
           font-size: var(--font-size-lg);
-        }
-
-        .empty-icon {
-          font-size: 42px;
         }
 
         &.error {
@@ -352,19 +382,19 @@
             flex-direction: row;
             align-items: center;
             padding-left: 57px;
+            flex-flow: row wrap;
 
             .status-label {
               padding: var(--spacing-xs) var(--spacing-md);
             }
 
-            .btn-text {
-              display: none;
-            }
+            .action-btns {
+              flex-basis: 100%;
 
-            .btn-icon {
-              display: block;
-              position: relative;
-              top: 2px;
+              .btn {
+                flex: 1;
+                font-size: 12px;
+              }
             }
           }
         }

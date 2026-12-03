@@ -77,6 +77,20 @@ export const routes: Routes = [
       import('./features/reminders/new-reminder/new-reminder.component')
         .then((m) => m.NewReminderComponent),
   },
+    {
+    path: 'reminders/:id/edit',
+    canActivate: [ownerGuard],
+    loadComponent: () =>
+      import('./features/reminders/new-reminder/new-reminder.component')
+        .then((m) => m.NewReminderComponent),
+  },
+    {
+    path: 'reminders/medical/:kind/:id/complete',
+    canActivate: [ownerGuard],
+    loadComponent: () =>
+      import('./features/reminders/complete-medical-reminder/complete-medical-reminder.component')
+        .then((m) => m.CompleteMedicalReminderComponent),
+  },
   {
     path: 'reminders',
     canActivate: [ownerGuard],

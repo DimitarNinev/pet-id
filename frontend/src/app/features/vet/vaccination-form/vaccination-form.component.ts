@@ -66,6 +66,17 @@ export class VaccinationFormComponent {
     notes: ['', Validators.maxLength(2000)],
   });
 
+  constructor() {
+    const prefill = history.state?.prefill;
+
+    if (prefill) {
+      this.vaccinationForm.patchValue({
+        vaccineName: prefill.vaccineName ?? '',
+        manufacturer: prefill.manufacturer ?? '',
+      });
+    }
+  }
+
   private getToday(): string {
     const now = new Date();
     const year = now.getFullYear();

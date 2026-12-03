@@ -94,6 +94,11 @@
             line-height: var(--line-height-normal);
           }
 
+          .reminder-state {
+            margin-top: var(--spacing-md);
+            color: var(--color-success);
+          }
+
           small {
             display: block;
             margin-top: var(--spacing-md);
@@ -176,6 +181,33 @@
               }
             }
           }
+        }
+
+        .reminder-closure {
+          margin-top: var(--spacing-md);
+          padding: var(--spacing-md);
+          border-radius: var(--radius-md);
+          border: 1px dashed var(--color-border);
+          background: var(--color-surface-secondary);
+          font-size: var(--font-size-sm);
+
+          p {
+            margin: var(--spacing-xs) 0 0;
+          }
+
+          .owner-badge {
+            display: inline-block;
+            padding: 2px var(--spacing-sm);
+            border-radius: var(--radius-xl);
+            background: var(--bg-orange);
+            color: var(--color-text-primary);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-semibold);
+          }
+        }
+
+        .reminder-follow-up {
+          margin-top: var(--spacing-md);
         }
 
         .empty-state {

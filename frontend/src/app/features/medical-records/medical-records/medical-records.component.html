@@ -231,6 +231,38 @@
           </div>
           }
 
+          @switch (reminderStates().get(record.id)) {
+          @case ('OWNER_CLOSED') {
+          <div class="reminder-closure">
+            <span class="owner-badge">
+              {{ userRole() === 'OWNER' ? 'Въведено от теб' : 'Въведено от стопанина' }}
+            </span>
+            <p>
+              Напомнянето е отбелязано като изпълнено:
+              <strong>{{ getCloseReasonLabel(getDetails(record)?.reminderCloseReason) }}</strong>
+            </p>
+            @if (getDetails(record)?.reminderPerformedAt; as performedAt) {
+            <p>Дата на процедурата: {{ performedAt | date:'dd.MM.yyyy' }}</p>
+            }
+            @if (getDetails(record)?.reminderCloseNote; as note) {
+            <p>{{ note }}</p>
+            }
+          </div>
+          }
+          @case ('SUPERSEDED') {
+          <p class="reminder-state">*Напомнянето е затворено с по-нов запис.</p>
+          }
+          @case ('ACTIVE') {
+          @if (userRole() === 'VET') {
+          <div class="reminder-follow-up">
+            <app-button class="button" type="button" [small]="true" (btnClick)="openFollowUp(record)">
+              Изпълнено / Добави ново
+            </app-button>
+          </div>
+          }
+          }
+          }
+
           @if (record.createdBy) {
           <small>
             Автор: {{ record.createdBy.firstName }}

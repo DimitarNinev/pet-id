@@ -16,10 +16,19 @@ import { EMPTY, catchError, distinctUntilChanged, finalize, map, switchMap, tap 
 import { AppButtonComponent } from '../../../components/app-button/app-button';
 import { HeaderComponent } from '../../../components/header/header.component';
 import {
+  DewormingDetails,
   MedicalRecord,
   MedicalRecordType,
   MedicalRecordsService,
+  VaccinationDetails,
 } from '../../../core/services/medical-records.service';
+import {
+  REMINDER_CLOSE_REASON_LABELS,
+  ReminderCloseReason,
+} from '../../../models/reminder.model';
+
+type RecordReminderState = 'ACTIVE' | 'SUPERSEDED' | 'OWNER_CLOSED';
+
 import { AuthService } from '../../../core/services/auth.service';
 import { AnimalsService } from '../../../core/services/animals.service';
 
@@ -160,6 +169,106 @@ export class MedicalRecordsComponent implements OnInit {
     }
 
     return 'Медицинската история не може да бъде заредена.';
+  }
+
+  readonly reminderStates = computed(() => {
+    const states = new Map<string, RecordReminderState>();
+    const records = this.records();
+
+    for (const record of records) {
+      const details = this.getDetails(record);
+      if (!details?.nextDueAt) continue;
+
+      if (details.reminderClosedAt) {
+        states.set(record.id, 'OWNER_CLOSED');
+        continue;
+      }
+
+      const administeredAt = new Date(details.administeredAt).getTime();
+      const createdAt = new Date(record.createdAt).getTime();
+
+      const superseded = records.some((other) => {
+        if (other.id === record.id || !this.isSameKind(record, other)) return false;
+
+        const otherDetails = this.getDetails(other);
+        if (!otherDetails) return false;
+
+        // По-късна дата на поставяне, а при еднаква дата – създаден по-късно.
+        const byDate = new Date(otherDetails.administeredAt).getTime() - administeredAt;
+        return byDate !== 0
+          ? byDate > 0
+          : new Date(other.createdAt).getTime() > createdAt;
+      });
+
+      states.set(record.id, superseded ? 'SUPERSEDED' : 'ACTIVE');
+    }
+
+    return states;
+  });
+
+  getDetails(record: MedicalRecord): VaccinationDetails | DewormingDetails | null {
+    return record.vaccination ?? record.deworming ?? null;
+  }
+
+  getCloseReasonLabel(reason: ReminderCloseReason | null | undefined): string {
+    return reason ? REMINDER_CLOSE_REASON_LABELS[reason] : '';
+  }
+
+  private isSameKind(a: MedicalRecord, b: MedicalRecord): boolean {
+    if (a.vaccination && b.vaccination) {
+      return (
+        a.vaccination.vaccineName.trim().toLowerCase() ===
+        b.vaccination.vaccineName.trim().toLowerCase()
+      );
+    }
+
+    if (a.deworming && b.deworming) {
+      return a.deworming.dewormingType === b.deworming.dewormingType;
+    }
+
+    return false;
+  }
+
+  openFollowUp(record: MedicalRecord): void {
+    const previousState = history.state;
+    const baseState = {
+      animal: previousState?.animal ?? null,
+      searchQuery: previousState?.searchQuery ?? '',
+    };
+
+    if (record.vaccination) {
+      void this.router.navigate(
+        ['/vet/animals', this.animalId(), 'vaccination', 'new'],
+        {
+          state: {
+            ...baseState,
+            prefill: {
+              vaccineName: record.vaccination.vaccineName,
+              manufacturer: record.vaccination.manufacturer ?? '',
+            },
+          },
+        },
+      );
+      return;
+    }
+
+    if (record.deworming) {
+      void this.router.navigate(
+        ['/vet/animals', this.animalId(), 'deworming', 'new'],
+        {
+          state: {
+            ...baseState,
+            prefill: {
+              productName: record.deworming.productName,
+              manufacturer: record.deworming.manufacturer ?? '',
+              dewormingType: record.deworming.dewormingType,
+              dose: record.deworming.dose ?? '',
+              administrationMethod: record.deworming.administrationMethod ?? '',
+            },
+          },
+        },
+      );
+    }
   }
 
   navigate(): void {

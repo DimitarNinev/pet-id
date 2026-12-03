@@ -46,6 +46,12 @@ enum ReminderStatus {
   CANCELLED
 }
 
+enum ReminderCloseReason {
+  DONE_ELSEWHERE
+  POSTPONED_OR_CANCELLED
+  OTHER
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -75,6 +81,9 @@ model User {
   personalReminders     Reminder[]
   passwordResetTokens PasswordResetToken[]
   refreshTokens       RefreshToken[]
+
+  closedVaccinationReminders Vaccination[] @relation("VaccinationReminderClosedBy")
+  closedDewormingReminders   Deworming[]   @relation("DewormingReminderClosedBy")
 }
 
 model Organization {
@@ -194,7 +203,14 @@ model Vaccination {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  medicalRecord MedicalRecord @relation(fields: [medicalRecordId], references: [id], onDelete: Restrict)
+  reminderClosedAt    DateTime?
+  reminderClosedById  String?
+  reminderCloseReason ReminderCloseReason?
+  reminderCloseNote   String?
+  reminderPerformedAt DateTime?
+
+  medicalRecord    MedicalRecord @relation(fields: [medicalRecordId], references: [id], onDelete: Restrict)
+  reminderClosedBy User?         @relation("VaccinationReminderClosedBy", fields: [reminderClosedById], references: [id], onDelete: SetNull)
 }
 
 model Deworming {
@@ -212,7 +228,14 @@ model Deworming {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  medicalRecord MedicalRecord @relation(fields: [medicalRecordId], references: [id], onDelete: Restrict)
+  reminderClosedAt    DateTime?
+  reminderClosedById  String?
+  reminderCloseReason ReminderCloseReason?
+  reminderCloseNote   String?
+  reminderPerformedAt DateTime?
+
+  medicalRecord    MedicalRecord @relation(fields: [medicalRecordId], references: [id], onDelete: Restrict)
+  reminderClosedBy User?         @relation("DewormingReminderClosedBy", fields: [reminderClosedById], references: [id], onDelete: SetNull)
 }
 
 model LabResult {
@@ -237,6 +260,7 @@ model Reminder {
   description String?
   dueAt       DateTime
   status      ReminderStatus @default(UPCOMING)
+  completedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

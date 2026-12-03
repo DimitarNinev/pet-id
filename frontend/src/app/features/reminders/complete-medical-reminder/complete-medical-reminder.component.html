@@ -1,0 +1,94 @@
+<div class="complete-reminder-page">
+  <header-component></header-component>
+
+  <main>
+    <div class="header">
+      <h1>Отбележи като изпълнено</h1>
+      <p>
+        Използвай това, ако процедурата е направена при ветеринар, който не
+        използва Pet ID, или е отложена или отменена.
+      </p>
+    </div>
+
+    <section class="panel form-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Информация за процедурата</h2>
+        </div>
+      </div>
+
+      @if (isLoading()) {
+      <div class="state-message">
+        <span class="loader"></span>
+        <p>Зареждане на напомнянето...</p>
+      </div>
+      } @else if (loadError()) {
+      <div class="empty-state">
+        <p>{{ loadError() }}</p>
+
+        <app-button type="reset" (btnClick)="cancel()">
+          Назад
+        </app-button>
+      </div>
+      } @else if (reminder(); as item) {
+      <div class="reminder-summary">
+        <span class="summary-type">
+          {{ item.type === 'VACCINATION' ? 'Ваксинация' : 'Обезпаразитяване' }}
+        </span>
+        <strong>{{ item.title }}</strong>
+        <small>
+          {{ item.animalName }} · {{ item.petId }} · планирано за {{ item.dueAt | date: 'dd.MM.yyyy' }}
+        </small>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="form-grid">
+          <div class="row-field">
+            <app-calendar label="Дата на процедурата" placeholder="Избери дата" formControlName="performedAt"
+              [max]="today" [required]="true"></app-calendar>
+          </div>
+
+          <div class="row-field">
+            <app-dropdown label="Причина" [options]="reasonOptions" formControlName="reason" [required]="true">
+            </app-dropdown>
+          </div>
+
+          <div class="row-field">
+            <app-calendar label="Следваща дата (по желание)" placeholder="Избери дата" formControlName="nextDueAt"
+              [min]="form.controls.performedAt.value"></app-calendar>
+          </div>
+        </div>
+
+        <div class="form-description">
+          <div class="row-field">
+            <app-input [label]="isOtherReason ? 'Пояснение' : 'Пояснение (по желание)'" type="textarea"
+              placeholder="Например: ваксинирано във ветеринарна клиника „...“" formControlName="note"
+              [required]="isOtherReason" [max]="500"></app-input>
+          </div>
+        </div>
+
+        <p class="form-hint">
+          Записът ще се вижда в медицинската история с етикет „Въведено от стопанина“.
+          Ако посочиш следваща дата, ще се създаде ново лично напомняне.
+        </p>
+
+        @if (errorMessage()) {
+        <div class="form-message error">
+          {{ errorMessage() }}
+        </div>
+        }
+
+        <div class="form-actions">
+          <app-button type="reset" [disabled]="isSaving()" (btnClick)="cancel()">
+            Отказ
+          </app-button>
+
+          <app-button type="submit" [disabled]="form.invalid || isSaving()" [isLoading]="isSaving()">
+            Запази
+          </app-button>
+        </div>
+      </form>
+      }
+    </section>
+  </main>
+</div>

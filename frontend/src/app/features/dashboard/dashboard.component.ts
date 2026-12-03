@@ -52,8 +52,14 @@ export class DashboardComponent implements OnInit {
   readonly isLoadingReminders = signal(false);
   readonly remindersError = signal('');
 
+  private readonly activeReminders = computed(() =>
+    this.remindersData().filter(
+      (reminder) => reminder.status === 'UPCOMING' || reminder.status === 'OVERDUE',
+    ),
+  );
+
   readonly reminders = computed<DashboardReminder[]>(() =>
-    this.remindersData().slice(0, 4).map((reminder) => ({
+    this.activeReminders().slice(0, 4).map((reminder) => ({
       id: reminder.id,
       title: reminder.title,
       petName: reminder.animalName,
@@ -68,19 +74,19 @@ export class DashboardComponent implements OnInit {
   );
 
   get reminderCount(): number {
-    return this.remindersData().filter(
+    return this.activeReminders().filter(
       (reminder) => reminder.type === 'PERSONAL',
     ).length;
   }
 
   get vaccineCount(): number {
-    return this.remindersData().filter(
+    return this.activeReminders().filter(
       (reminder) => reminder.type === 'VACCINATION',
     ).length;
   }
 
   get dewormingCount(): number {
-    return this.remindersData().filter(
+    return this.activeReminders().filter(
       (reminder) => reminder.type === 'DEWORMING',
     ).length;
   }

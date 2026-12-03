@@ -3,43 +3,53 @@
 
   <main>
     <div class="header">
-      <h1>Ново лично напомняне</h1>
+      <h1>{{ isEditMode ? 'Редакция на напомняне' : 'Ново лично напомняне' }}</h1>
       <p>
+        @if (isEditMode) {
+        Промени заглавието, датата или описанието на напомнянето.
+        } @else {
         Създай напомняне, за да не пропускаш важни задачи,
         свързани с твоите любимци.
+        }
       </p>
     </div>
 
     <section class="panel form-panel">
       <div class="panel-heading">
-        <div>
-          <h2>Информация за напомнянето</h2>
-        </div>
+        <h2>Информация за напомнянето</h2>
       </div>
 
-      @if (isLoadingAnimals()) {
+      @if (isLoading()) {
       <div class="state-message">
         <span class="loader"></span>
-        <p>Зареждане на любимците..</p>
+        <p>{{ isEditMode ? 'Зареждане на напомнянето...' : 'Зареждане на любимците...' }}</p>
       </div>
-      } @else if (animals().length === 0) {
+      } @else if (loadError()) {
+      <div class="empty-state">
+        <p>{{ loadError() }}</p>
+
+        <app-button type="reset" (btnClick)="cancel()">
+          Назад
+        </app-button>
+      </div>
+      } @else if (!isEditMode && animals().length === 0) {
       <div class="empty-state">
         <h3>Все още нямаш добавени любимци</h3>
         <p>Първо добави любимец, за да можеш да създаваш напомняния.</p>
 
-        <app-button type="button" type="reset" (btnClick)="cancel()">
+        <app-button type="reset" (btnClick)="cancel()">
           Назад
         </app-button>
       </div>
       } @else {
-      <form [formGroup]="reminderForm" (ngSubmit)="createReminder()">
+      <form [formGroup]="reminderForm" (ngSubmit)="save()">
         @if (!isSelected()) {
         <div class="row-field animal-field">
           <label class="field-label">Избери любимец <span>*</span></label>
 
           <div class="animal-selection">
             @for (animal of animals(); track animal.id) {
-            <button type="button" class="animal-card" (click)="selectAnimal(animal.id)">
+            <a class="animal-card" (click)="selectAnimal(animal)">
 
               <span class="animal-info">
                 <strong>{{ animal.name }}</strong>
@@ -47,11 +57,15 @@
               </span>
 
               <span class="selection-indicator">›</span>
-            </button>
+            </a>
             }
           </div>
         </div>
         } @else {
+        <p class="selected-animal">
+          Любимец: <strong>{{ selectedAnimalLabel() }}</strong>
+        </p>
+
         <div class="form-grid">
           <div class="row-field">
             <app-input label="Заглавие" placeholder="Например: Запиши Бъди на ветеринар" formControlName="title"
@@ -88,7 +102,7 @@
           </app-button>
 
           <app-button type="submit" [disabled]="reminderForm.invalid || isSaving()" [isLoading]="isSaving()">
-            Запази напомнянето
+            {{ isEditMode ? 'Запази промените' : 'Запази напомнянето' }}
           </app-button>
         </div>
         }

@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
+import type { ReminderCloseReason } from '../../models/reminder.model';
 
 export type MedicalRecordType =
   | 'OWNER_NOTE'
@@ -37,6 +38,10 @@ export interface VaccinationDetails {
   nextDueAt: string | null;
   validUntil: string | null;
   notes: string | null;
+  reminderClosedAt?: string | null;
+  reminderCloseReason?: ReminderCloseReason | null;
+  reminderCloseNote?: string | null;
+  reminderPerformedAt?: string | null;
 }
 
 export interface DewormingDetails {
@@ -51,6 +56,10 @@ export interface DewormingDetails {
   administrationMethod: string | null;
   nextDueAt: string | null;
   notes: string | null;
+  reminderClosedAt?: string | null;
+  reminderCloseReason?: ReminderCloseReason | null;
+  reminderCloseNote?: string | null;
+  reminderPerformedAt?: string | null;
 }
 
 export interface MedicalRecord {

@@ -72,7 +72,8 @@
                 </g>
                 <g id="icons_Q2" data-name="icons Q2">
                   <g>
-                    <circle cx="24" cy="40" r="3" fill="var(--color-text-primary)" stroke="var(--color-text-primary)"></circle>
+                    <circle cx="24" cy="40" r="3" fill="var(--color-text-primary)" stroke="var(--color-text-primary)">
+                    </circle>
                     <path fill="var(--color-text-primary)" stroke="var(--color-text-primary)"
                       d="M23.8,33h.4a2.2,2.2,0,0,0,2.1-2L28,7.3a4,4,0,1,0-8,0L21.7,31A2.2,2.2,0,0,0,23.8,33Z">
                     </path>
@@ -117,6 +118,10 @@
         <a [class.active]="activeFilter() === 'PERSONAL'" (click)="setFilter('PERSONAL')">
           Лични
         </a>
+
+        <a [class.active]="activeFilter() === 'COMPLETED'" (click)="setFilter('COMPLETED')">
+          Изпълнени
+        </a>
       </div>
 
       @if (isLoading()) {
@@ -131,9 +136,14 @@
       </div>
       } @else if (filteredReminders().length === 0) {
       <div class="empty-state">
-        <span class="empty-icon">🐾</span>
 
-        @if (reminders().length === 0) {
+        @if (activeFilter() === 'COMPLETED') {
+        <h3>Няма изпълнени напомняния</h3>
+        <p>Изпълнените и изтеклите напомняния ще се показват тук.</p>
+        } @else if (activeFilter() === 'ALL' && reminders().length > 0) {
+        <h3>Нямаш активни напомняния</h3>
+        <p>Всички напомняния са изпълнени. Ще ги намериш във филтъра „Изпълнени“.</p>
+        } @else if (reminders().length === 0) {
         <h3>Все още нямаш напомняния</h3>
         <p>
           Когато ветеринар добави ваксинация или обезпаразитяване с
@@ -153,7 +163,8 @@
         }
 
         @for (reminder of filteredReminders(); track reminder.id) {
-        <article class="reminder-item" [class.overdue]="reminder.status === 'OVERDUE'">
+        <article class="reminder-item" [class.overdue]="reminder.status === 'OVERDUE'"
+          [class.completed]="reminder.status === 'COMPLETED'">
           <div class="reminder-icon">
             @if (reminder.type === 'VACCINATION') {
             <svg width="18" height="18" viewBox="0 0 64.005 64.005" xmlns="http://www.w3.org/2000/svg" fill="#000000">
@@ -243,32 +254,72 @@
             <div class="reminder-date">
               Дата: {{ reminder.dueAt | date: 'dd.MM.yyyy' }}
             </div>
+
+            @if (reminder.source === 'MEDICAL' && reminder.status === 'COMPLETED') {
+            <div class="closure-info">
+              @if (reminder.closedBy === 'VET') {
+              Затворено с нов запис от ветеринар.
+              } @else {
+              <strong>{{ getCloseReasonLabel(reminder.closeReason) }}</strong>
+              @if (reminder.performedAt) {
+              <span> · процедура на {{ reminder.performedAt | date: 'dd.MM.yyyy' }}</span>
+              }
+              @if (reminder.closeNote) {
+              <p>{{ reminder.closeNote }}</p>
+              }
+              }
+            </div>
+            }
+
+            @if (reminder.status === 'EXPIRED') {
+            <div class="closure-info">
+              Изтекло 30 дни след датата, без да е отбелязано като изпълнено.
+            </div>
+            }
           </div>
 
           <div class="reminder-status">
-            <span class="status-label" [class.overdue]="reminder.status === 'OVERDUE'">
+            <span class="status-label" [class.overdue]="reminder.status === 'OVERDUE'"
+              [class.completed]="isClosed(reminder)" [attr.title]="getArchiveHint(reminder)">
               {{ getStatusLabel(reminder.status) }}
             </span>
 
             <small>{{ getDaysLabel(reminder) }}</small>
 
+            @if (getArchiveHint(reminder); as hint) {
+            <small class="archive-hint" [title]="hint">
+              ⓘ В списъка до {{ reminder.archiveAt | date: 'dd.MM.yyyy' }}
+            </small>
+            }
+
+            @if (reminder.source === 'MEDICAL' && !isClosed(reminder)) {
+            <div class="action-btns">
+              <a class="btn" (click)="completeMedicalReminder(reminder)">
+                Изпълнено
+              </a>
+            </div>
+            }
+
             @if (reminder.source === 'PERSONAL') {
-            <app-button type="reset" class="button no-margin button-icon" [small]="true"
-              [disabled]="removingId() === reminder.id" (click)="removeReminder(reminder)">
-              <span class="btn-text">Изтрий</span>
-              <span class="btn-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-                  <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
-                  <g id="SVGRepo_iconCarrier">
-                    <path
-                      d="M18 6L17.1991 18.0129C17.129 19.065 17.0939 19.5911 16.8667 19.99C16.6666 20.3412 16.3648 20.6235 16.0011 20.7998C15.588 21 15.0607 21 14.0062 21H9.99377C8.93927 21 8.41202 21 7.99889 20.7998C7.63517 20.6235 7.33339 20.3412 7.13332 19.99C6.90607 19.5911 6.871 19.065 6.80086 18.0129L6 6M4 6H20M16 6L15.7294 5.18807C15.4671 4.40125 15.3359 4.00784 15.0927 3.71698C14.8779 3.46013 14.6021 3.26132 14.2905 3.13878C13.9376 3 13.523 3 12.6936 3H11.3064C10.477 3 10.0624 3 9.70951 3.13878C9.39792 3.26132 9.12208 3.46013 8.90729 3.71698C8.66405 4.00784 8.53292 4.40125 8.27064 5.18807L8 6M14 10V17M10 10V17"
-                      stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    </path>
-                  </g>
-                </svg>
-              </span>
-            </app-button>
+            <div class="action-btns">
+              @if (reminder.status === 'COMPLETED') {
+              <a class="btn" (click)="reopenReminder(reminder)">
+                Върни
+              </a>
+              } @else {
+              <a class="btn" (click)="completeReminder(reminder)">
+                Изпълнено
+              </a>
+
+              <a class="btn" (click)="editReminder(reminder)">
+                Редактирай
+              </a>
+              }
+
+              <a class="btn" (click)="removeReminder(reminder)">
+                Изтрий
+              </a>
+            </div>
             }
           </div>
         </article>

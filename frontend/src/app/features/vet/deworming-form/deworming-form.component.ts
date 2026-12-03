@@ -68,6 +68,21 @@ export class DewormingFormComponent {
     notes: ['', Validators.maxLength(2000)],
   });
 
+
+  constructor() {
+    const prefill = history.state?.prefill;
+
+    if (prefill) {
+      this.dewormingForm.patchValue({
+        productName: prefill.productName ?? '',
+        manufacturer: prefill.manufacturer ?? '',
+        dewormingType: prefill.dewormingType ?? 'INTERNAL',
+        dose: prefill.dose ?? '',
+        administrationMethod: prefill.administrationMethod ?? '',
+      });
+    }
+  }
+
   readonly dewormingTypes = [
     { label: 'Вътрешно обезпаразитяване', value: 'INTERNAL' },
     { label: 'Външно обезпаразитяване', value: 'EXTERNAL' },

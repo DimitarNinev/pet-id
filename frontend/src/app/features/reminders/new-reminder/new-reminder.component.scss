@@ -10,17 +10,10 @@
       border-radius: var(--radius-xl);
       box-shadow: var(--shadow-xl);
 
-      .panel-heading {
-        h2 {
-          margin: 0;
-        }
-
-        p {
-          margin: 0;
-          color: var(--color-text-secondary);
-        }
+      .selected-animal {
+        font-size: var(--font-size-sm);
       }
-
+      
       .animal-field {
         margin-top: var(--spacing-xl);
 
@@ -76,11 +69,12 @@
 
           .selection-indicator {
             display: flex;
-            align-items: center;
+            align-items: end;
             justify-content: center;
-            width: var(--spacing-xl);
-            height: var(--spacing-xl);
+            width: 26px;
+            height: 24px;
             margin-left: auto;
+            padding-top: 24px;
             flex-shrink: 0;
             border: 1px solid var(--color-border);
             border-radius: 50%;
