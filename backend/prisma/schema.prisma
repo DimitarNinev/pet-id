@@ -77,7 +77,8 @@ model User {
 
   ownedAnimals          AnimalOwner[]
   memberships           OrganizationMember[]
-  createdMedicalRecords MedicalRecord[]      @relation("MedicalRecordAuthor")
+  createdMedicalRecords   MedicalRecord[]    @relation("MedicalRecordAuthor")
+  correctedMedicalRecords MedicalRecord[]    @relation("MedicalRecordCorrector")
   personalReminders     Reminder[]
   passwordResetTokens PasswordResetToken[]
   refreshTokens       RefreshToken[]
@@ -159,8 +160,13 @@ model MedicalRecord {
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
+  correctedAt      DateTime?
+  correctedById    String?
+  correctionReason String?
+
   animal       Animal        @relation(fields: [animalId], references: [id], onDelete: Restrict)
   createdBy    User          @relation("MedicalRecordAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+  correctedBy  User?         @relation("MedicalRecordCorrector", fields: [correctedById], references: [id], onDelete: SetNull)
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
   examination Examination?

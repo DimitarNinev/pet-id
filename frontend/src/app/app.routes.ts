@@ -152,6 +152,27 @@ export const routes: Routes = [
           import('./features/vet/deworming-form/deworming-form.component')
             .then(m => m.DewormingFormComponent),
       },
+      
+      {
+        path: 'animals/:animalId/examination/:recordId/edit',
+        loadComponent: () =>
+          import('./features/vet/examination-form/examination-form.component')
+            .then((m) => m.ExaminationFormComponent),
+      },
+
+      {
+        path: 'animals/:animalId/vaccination/:recordId/edit',
+        loadComponent: () =>
+          import('./features/vet/vaccination-form/vaccination-form.component')
+            .then((m) => m.VaccinationFormComponent),
+      },
+
+      {
+        path: 'animals/:animalId/deworming/:recordId/edit',
+        loadComponent: () =>
+          import('./features/vet/deworming-form/deworming-form.component')
+            .then((m) => m.DewormingFormComponent),
+      },
     ],
   },
 

@@ -8,6 +8,35 @@ import { MedicalRecordType, UserRole } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateMedicalRecordDto } from './dto/create-medical-record.dto.js';
+import { CorrectMedicalRecordDto } from './dto/correct-medical-record.dto.js';
+
+const CORRECTABLE_TYPES: MedicalRecordType[] = [
+    MedicalRecordType.EXAMINATION,
+    MedicalRecordType.VACCINATION,
+    MedicalRecordType.DEWORMING,
+];
+
+const RECORD_INCLUDE = {
+    examination: true,
+    vaccination: true,
+    deworming: true,
+    labResult: true,
+    createdBy: {
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            role: true,
+        },
+    },
+    correctedBy: {
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+        },
+    },
+} as const;
 
 @Injectable()
 export class MedicalRecordsService {
@@ -355,6 +384,139 @@ export class MedicalRecordsService {
                     },
                 },
             },
+        });
+    }
+    
+    /**
+     * Корекция на ветеринарен запис от одобрен ветеринар.
+     * Пазим само последната корекция: кога, от кого и защо.
+     */
+    async correct(
+        userId: string,
+        animalId: string,
+        recordId: string,
+        dto: CorrectMedicalRecordDto,
+    ) {
+        const user = await this.getUser(userId);
+
+        if (user.role !== UserRole.VET || !user.vetApproved) {
+            throw new ForbiddenException(
+                'Само одобрен ветеринар може да коригира медицински записи.',
+            );
+        }
+
+        const record = await this.prisma.medicalRecord.findFirst({
+            where: { id: recordId, animalId },
+            select: {
+                id: true,
+                type: true,
+                createdBy: { select: { role: true } },
+            },
+        });
+
+        if (!record) {
+            throw new NotFoundException('Записът не е намерен.');
+        }
+
+        if (
+            record.createdBy.role !== UserRole.VET ||
+            !CORRECTABLE_TYPES.includes(record.type)
+        ) {
+            throw new ForbiddenException('Този запис не може да се коригира.');
+        }
+
+        if (dto.type && dto.type !== record.type) {
+            throw new BadRequestException('Видът на записа не може да се променя.');
+        }
+
+        const base = {
+            title: dto.title,
+            notes: dto.notes ?? null,
+            occurredAt: new Date(dto.occurredAt),
+            correctedAt: new Date(),
+            correctionReason: dto.correctionReason,
+            correctedBy: { connect: { id: userId } },
+        };
+
+        if (record.type === MedicalRecordType.EXAMINATION) {
+            if (!dto.examination || dto.vaccination || dto.deworming) {
+                throw new BadRequestException('Данните за прегледа са задължителни.');
+            }
+
+            return this.prisma.medicalRecord.update({
+                where: { id: record.id },
+                data: {
+                    ...base,
+                    examination: {
+                        update: {
+                            reason: dto.examination.reason ?? null,
+                            symptoms: dto.examination.symptoms ?? null,
+                            clinicalFindings: dto.examination.clinicalFindings ?? null,
+                            diagnosis: dto.examination.diagnosis ?? null,
+                            recommendations: dto.examination.recommendations ?? null,
+                            weightKg: dto.examination.weightKg ?? null,
+                            temperatureC: dto.examination.temperatureC ?? null,
+                        },
+                    },
+                },
+                include: RECORD_INCLUDE,
+            });
+        }
+
+        if (record.type === MedicalRecordType.VACCINATION) {
+            if (!dto.vaccination || dto.examination || dto.deworming) {
+                throw new BadRequestException('Данните за ваксинацията са задължителни.');
+            }
+
+            return this.prisma.medicalRecord.update({
+                where: { id: record.id },
+                data: {
+                    ...base,
+                    vaccination: {
+                        update: {
+                            vaccineName: dto.vaccination.vaccineName,
+                            manufacturer: dto.vaccination.manufacturer ?? null,
+                            batchNumber: dto.vaccination.batchNumber ?? null,
+                            administeredAt: new Date(dto.vaccination.administeredAt),
+                            nextDueAt: dto.vaccination.nextDueAt
+                                ? new Date(dto.vaccination.nextDueAt)
+                                : null,
+                            validUntil: dto.vaccination.validUntil
+                                ? new Date(dto.vaccination.validUntil)
+                                : null,
+                            notes: dto.vaccination.notes ?? null,
+                        },
+                    },
+                },
+                include: RECORD_INCLUDE,
+            });
+        }
+
+        if (!dto.deworming || dto.examination || dto.vaccination) {
+            throw new BadRequestException('Данните за обезпаразитяването са задължителни.');
+        }
+
+        return this.prisma.medicalRecord.update({
+            where: { id: record.id },
+            data: {
+                ...base,
+                deworming: {
+                    update: {
+                        productName: dto.deworming.productName,
+                        manufacturer: dto.deworming.manufacturer ?? null,
+                        batchNumber: dto.deworming.batchNumber ?? null,
+                        dewormingType: dto.deworming.dewormingType,
+                        administeredAt: new Date(dto.deworming.administeredAt),
+                        dose: dto.deworming.dose ?? null,
+                        administrationMethod: dto.deworming.administrationMethod ?? null,
+                        nextDueAt: dto.deworming.nextDueAt
+                            ? new Date(dto.deworming.nextDueAt)
+                            : null,
+                        notes: dto.deworming.notes ?? null,
+                    },
+                },
+            },
+            include: RECORD_INCLUDE,
         });
     }
 }

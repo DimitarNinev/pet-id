@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, timer } from 'rxjs';
+import { Observable, finalize, timer } from 'rxjs';
 
 import { AppInputComponent } from '../../../components/app-input/app-input';
 import { AppDropdownComponent } from '../../../components/app-dropdown/app-dropdown';
@@ -12,7 +12,10 @@ import { AppCalendarComponent } from '../../../components/app-calendar/app-calen
 import { AppButtonComponent } from '../../../components/app-button/app-button';
 import { HeaderComponent } from '../../../components/header/header.component';
 import { MedicalRecordsService } from '../../../core/services/medical-records.service';
-import type { CreateVeterinaryMedicalRecord } from '../../../core/services/medical-records.service';
+import type {
+  CreateVeterinaryMedicalRecord,
+  MedicalRecord,
+} from '../../../core/services/medical-records.service';
 
 interface Patient {
   id: string;
@@ -24,6 +27,10 @@ interface Patient {
   dateOfBirth: string | null;
   microchipId: string | null;
 }
+
+/** "2026-12-03T12:00:00.000Z" → "2026-12-03" */
+const toDateValue = (iso: string | null | undefined): string =>
+  iso ? iso.slice(0, 10) : '';
 
 @Component({
   selector: 'app-deworming-form',
@@ -48,6 +55,12 @@ export class DewormingFormComponent {
   private readonly router = inject(Router);
 
   readonly animalId = this.route.snapshot.paramMap.get('animalId');
+
+  /** id на записа при корекция; null при нов запис. */
+  readonly recordId = this.route.snapshot.paramMap.get('recordId');
+  readonly isEditMode = this.recordId !== null;
+  readonly recordLoaded = signal(false);
+
   readonly patient = signal<Patient | null>(history.state?.animal ?? null);
 
   readonly isSubmitting = signal(false);
@@ -66,10 +79,21 @@ export class DewormingFormComponent {
     administrationMethod: ['', Validators.maxLength(100)],
     nextDueAt: [''],
     notes: ['', Validators.maxLength(2000)],
+    correctionReason: ['', Validators.maxLength(300)],
   });
 
+  readonly dewormingTypes = [
+    { label: 'Вътрешно обезпаразитяване', value: 'INTERNAL' },
+    { label: 'Външно обезпаразитяване', value: 'EXTERNAL' },
+  ];
 
   constructor() {
+    if (this.isEditMode) {
+      this.loadRecordForCorrection();
+      return;
+    }
+
+    // Предварително попълване от „Изпълнено / Добави ново“ в медицинската история.
     const prefill = history.state?.prefill;
 
     if (prefill) {
@@ -83,10 +107,31 @@ export class DewormingFormComponent {
     }
   }
 
-  readonly dewormingTypes = [
-    { label: 'Вътрешно обезпаразитяване', value: 'INTERNAL' },
-    { label: 'Външно обезпаразитяване', value: 'EXTERNAL' },
-  ];
+  private loadRecordForCorrection(): void {
+    const record: MedicalRecord | null = history.state?.record ?? null;
+    const deworming = record?.id === this.recordId ? record?.deworming : null;
+
+    if (!deworming) {
+      this.errorMessage.set(
+        'Записът за корекция не е наличен. Отвори го отново от медицинската история.',
+      );
+      return;
+    }
+
+    this.dewormingForm.patchValue({
+      productName: deworming.productName,
+      manufacturer: deworming.manufacturer ?? '',
+      batchNumber: deworming.batchNumber ?? '',
+      dewormingType: deworming.dewormingType,
+      administeredAt: toDateValue(deworming.administeredAt),
+      dose: deworming.dose ?? '',
+      administrationMethod: deworming.administrationMethod ?? '',
+      nextDueAt: toDateValue(deworming.nextDueAt),
+      notes: deworming.notes ?? '',
+    });
+
+    this.recordLoaded.set(true);
+  }
 
   private getToday(): string {
     const date = new Date();
@@ -100,13 +145,18 @@ export class DewormingFormComponent {
 
   cancel(): void {
     const previousState = history.state;
+    const state = {
+      animal: previousState?.animal ?? null,
+      searchQuery: previousState?.searchQuery ?? '',
+    };
 
-    this.router.navigate(['/vet/search'], {
-      state: {
-        animal: previousState?.animal ?? null,
-        searchQuery: previousState?.searchQuery ?? '',
-      },
-    });
+    // При корекция се връщаме в медицинската история.
+    if (this.isEditMode && this.animalId) {
+      void this.router.navigate(['/animals', this.animalId, 'medical-records'], { state });
+      return;
+    }
+
+    void this.router.navigate(['/vet/search'], { state });
   }
 
   onSubmit(): void {
@@ -119,6 +169,22 @@ export class DewormingFormComponent {
 
     if (!this.patient() || this.patient()?.id !== this.animalId) {
       this.errorMessage.set('Информацията за животното не е намерена. Моля, потърсете го отново.');
+      return;
+    }
+
+    if (this.isEditMode && !this.recordLoaded()) {
+      this.errorMessage.set(
+        'Записът за корекция не е наличен. Отвори го отново от медицинската история.',
+      );
+      return;
+    }
+
+    // Преди общата проверка – иначе празната причина дава общо съобщение.
+    const correctionReason =
+      this.dewormingForm.controls.correctionReason.value?.trim() ?? '';
+
+    if (this.isEditMode && correctionReason.length < 3) {
+      this.errorMessage.set('Опиши причината за корекцията (поне 3 символа).');
       return;
     }
 
@@ -156,30 +222,42 @@ export class DewormingFormComponent {
       },
     };
 
+    const request$: Observable<MedicalRecord> = this.isEditMode
+      ? this.medicalRecordsService.correctVeterinaryRecord(
+        this.animalId,
+        this.recordId!,
+        { ...payload, correctionReason },
+      )
+      : this.medicalRecordsService.createVeterinaryRecord(this.animalId, payload);
+
     this.isSubmitting.set(true);
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    this.medicalRecordsService
-      .createVeterinaryRecord(this.animalId, payload)
+    request$
       .pipe(finalize(() => this.isSubmitting.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.successMessage.set(
-            '✓ Обезпаразитяването е записано успешно.',
-          );
+          if (this.isEditMode) {
+            this.successMessage.set('✓ Корекцията е записана успешно.');
+          } else {
+            this.successMessage.set(
+              '✓ Обезпаразитяването е записано успешно.',
+            );
 
-          this.dewormingForm.reset({
-            productName: '',
-            manufacturer: '',
-            batchNumber: '',
-            dewormingType: 'INTERNAL',
-            administeredAt: this.today,
-            dose: '',
-            administrationMethod: '',
-            nextDueAt: '',
-            notes: '',
-          });
+            this.dewormingForm.reset({
+              productName: '',
+              manufacturer: '',
+              batchNumber: '',
+              dewormingType: 'INTERNAL',
+              administeredAt: this.today,
+              dose: '',
+              administrationMethod: '',
+              nextDueAt: '',
+              notes: '',
+              correctionReason: '',
+            });
+          }
 
           timer(2500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cancel());
         },
@@ -187,12 +265,18 @@ export class DewormingFormComponent {
           if (error.status === 401) {
             this.errorMessage.set('Сесията е изтекла. Моля, влезте отново.');
           } else if (error.status === 403) {
-            this.errorMessage.set('Нямате права за създаване на този запис.');
+            this.errorMessage.set(
+              typeof error.error?.message === 'string'
+                ? error.error.message
+                : 'Нямате права за създаване на този запис.',
+            );
           } else if (error.status === 404) {
-            this.errorMessage.set('Животното не е намерено.');
+            this.errorMessage.set('Животното или записът не е намерен.');
           } else if (error.status === 400) {
             this.errorMessage.set(
-              error.error?.message || 'Невалидни данни. Проверете попълнените полета.',
+              typeof error.error?.message === 'string'
+                ? error.error.message
+                : 'Невалидни данни. Проверете попълнените полета.',
             );
           } else {
             this.errorMessage.set(

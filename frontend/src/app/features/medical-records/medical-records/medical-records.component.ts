@@ -95,6 +95,7 @@ export class MedicalRecordsComponent implements OnInit {
           this.animalId.set(animalId);
           this.records.set([]);
           this.errorMessage.set('');
+          this.loadAnimalName(animalId);
         }),
         switchMap((animalId) => {
           if (!animalId) {
@@ -118,10 +119,29 @@ export class MedicalRecordsComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
+  }
 
-    this.animalsService.getById(this.animalId()).subscribe(animal => {
-      this.animalName.set(animal.name || 'test');
-    })
+
+  private loadAnimalName(animalId: string): void {
+    this.animalName.set('');
+
+    if (!animalId) return;
+
+    // Ветеринарят идва от търсенето – данните за пациента вече са в state.
+    // getById е само за стопани и за ветеринар връща 404.
+    if (this.userRole() === 'VET') {
+      const patient = history.state?.animal;
+      this.animalName.set(patient?.id === animalId ? patient.name ?? '' : '');
+      return;
+    }
+
+    this.animalsService
+      .getById(animalId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (animal) => this.animalName.set(animal.name ?? ''),
+        error: () => this.animalName.set(''),
+      });
   }
 
   loadRecords(): void {
@@ -227,6 +247,39 @@ export class MedicalRecordsComponent implements OnInit {
     }
 
     return false;
+  }
+
+  /** Коригират се само записи на ветеринари, и то само от ветеринар. */
+  canCorrect(record: MedicalRecord): boolean {
+    return (
+      this.userRole() === 'VET' &&
+      record.createdBy?.role === 'VET' &&
+      (record.type === 'EXAMINATION' ||
+        record.type === 'VACCINATION' ||
+        record.type === 'DEWORMING')
+    );
+  }
+
+  openCorrection(record: MedicalRecord): void {
+    const segment =
+      record.type === 'EXAMINATION'
+        ? 'examination'
+        : record.type === 'VACCINATION'
+          ? 'vaccination'
+          : 'deworming';
+
+    const previousState = history.state;
+
+    void this.router.navigate(
+      ['/vet/animals', this.animalId(), segment, record.id, 'edit'],
+      {
+        state: {
+          animal: previousState?.animal ?? null,
+          searchQuery: previousState?.searchQuery ?? '',
+          record,
+        },
+      },
+    );
   }
 
   openFollowUp(record: MedicalRecord): void {

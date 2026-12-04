@@ -3,6 +3,7 @@ import {
     Controller,
     Get,
     Param,
+    Patch,
     Post,
     Req,
     UseGuards,
@@ -12,6 +13,7 @@ import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { MedicalRecordsService } from './medical-records.service.js';
 import { CreateMedicalRecordDto } from './dto/create-medical-record.dto.js';
+import { CorrectMedicalRecordDto } from './dto/correct-medical-record.dto.js';
 
 interface AuthenticatedRequest extends Request {
     user: {
@@ -48,6 +50,21 @@ export class MedicalRecordsController {
         return this.medicalRecordsService.create(
             request.user.sub,
             animalId,
+            dto,
+        );
+    }
+
+    @Patch(':recordId')
+    correct(
+        @Req() request: AuthenticatedRequest,
+        @Param('animalId') animalId: string,
+        @Param('recordId') recordId: string,
+        @Body() dto: CorrectMedicalRecordDto,
+    ) {
+        return this.medicalRecordsService.correct(
+            request.user.sub,
+            animalId,
+            recordId,
             dto,
         );
     }

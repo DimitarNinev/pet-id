@@ -8,13 +8,16 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, timer } from 'rxjs';
+import { Observable, finalize, timer } from 'rxjs';
 import { AppInputComponent } from '../../../components/app-input/app-input';
 import { AppCalendarComponent } from '../../../components/app-calendar/app-calendar';
 import { AppButtonComponent } from '../../../components/app-button/app-button';
 import { HeaderComponent } from '../../../components/header/header.component';
 import { MedicalRecordsService } from '../../../core/services/medical-records.service';
-import type { CreateVeterinaryMedicalRecord } from '../../../core/services/medical-records.service';
+import type {
+  CreateVeterinaryMedicalRecord,
+  MedicalRecord,
+} from '../../../core/services/medical-records.service';
 
 interface Patient {
   id: string;
@@ -26,6 +29,10 @@ interface Patient {
   dateOfBirth: string | null;
   microchipId: string | null;
 }
+
+/** "2026-12-03T12:00:00.000Z" → "2026-12-03" */
+const toDateValue = (iso: string | null | undefined): string =>
+  iso ? iso.slice(0, 10) : '';
 
 @Component({
   selector: 'app-vaccination-form',
@@ -49,6 +56,12 @@ export class VaccinationFormComponent {
   private readonly router = inject(Router);
 
   readonly animalId = this.route.snapshot.paramMap.get('animalId');
+
+  /** id на записа при корекция; null при нов запис. */
+  readonly recordId = this.route.snapshot.paramMap.get('recordId');
+  readonly isEditMode = this.recordId !== null;
+  readonly recordLoaded = signal(false);
+
   readonly patient = signal<Patient | null>(history.state?.animal ?? null);
   readonly isSubmitting = signal(false);
   readonly errorMessage = signal('');
@@ -64,9 +77,16 @@ export class VaccinationFormComponent {
     nextDueAt: [''],
     validUntil: [''],
     notes: ['', Validators.maxLength(2000)],
+    correctionReason: ['', Validators.maxLength(300)],
   });
 
   constructor() {
+    if (this.isEditMode) {
+      this.loadRecordForCorrection();
+      return;
+    }
+
+    // Предварително попълване от „Изпълнено / Добави ново“ в медицинската история.
     const prefill = history.state?.prefill;
 
     if (prefill) {
@@ -75,6 +95,30 @@ export class VaccinationFormComponent {
         manufacturer: prefill.manufacturer ?? '',
       });
     }
+  }
+
+  private loadRecordForCorrection(): void {
+    const record: MedicalRecord | null = history.state?.record ?? null;
+    const vaccination = record?.id === this.recordId ? record?.vaccination : null;
+
+    if (!vaccination) {
+      this.errorMessage.set(
+        'Записът за корекция не е наличен. Отвори го отново от медицинската история.',
+      );
+      return;
+    }
+
+    this.vaccinationForm.patchValue({
+      vaccineName: vaccination.vaccineName,
+      manufacturer: vaccination.manufacturer ?? '',
+      batchNumber: vaccination.batchNumber ?? '',
+      administeredAt: toDateValue(vaccination.administeredAt),
+      nextDueAt: toDateValue(vaccination.nextDueAt),
+      validUntil: toDateValue(vaccination.validUntil),
+      notes: vaccination.notes ?? '',
+    });
+
+    this.recordLoaded.set(true);
   }
 
   private getToday(): string {
@@ -88,13 +132,18 @@ export class VaccinationFormComponent {
 
   cancel(): void {
     const previousState = history.state;
+    const state = {
+      animal: previousState?.animal ?? null,
+      searchQuery: previousState?.searchQuery ?? '',
+    };
 
-    this.router.navigate(['/vet/search'], {
-      state: {
-        animal: previousState?.animal ?? null,
-        searchQuery: previousState?.searchQuery ?? '',
-      },
-    });
+    // При корекция се връщаме в медицинската история.
+    if (this.isEditMode && this.animalId) {
+      void this.router.navigate(['/animals', this.animalId, 'medical-records'], { state });
+      return;
+    }
+
+    void this.router.navigate(['/vet/search'], { state });
   }
 
   onSubmit(): void {
@@ -109,6 +158,22 @@ export class VaccinationFormComponent {
       this.errorMessage.set(
         'Информацията за пациента липсва. Върни се към търсенето и отвори пациента отново.',
       );
+      return;
+    }
+
+    if (this.isEditMode && !this.recordLoaded()) {
+      this.errorMessage.set(
+        'Записът за корекция не е наличен. Отвори го отново от медицинската история.',
+      );
+      return;
+    }
+
+    // Преди общата проверка – иначе празната причина дава общо съобщение.
+    const correctionReason =
+      this.vaccinationForm.controls.correctionReason.value?.trim() ?? '';
+
+    if (this.isEditMode && correctionReason.length < 3) {
+      this.errorMessage.set('Опиши причината за корекцията (поне 3 символа).');
       return;
     }
 
@@ -159,25 +224,37 @@ export class VaccinationFormComponent {
       },
     };
 
+    const request$: Observable<MedicalRecord> = this.isEditMode
+      ? this.medicalRecordsService.correctVeterinaryRecord(
+        this.animalId,
+        this.recordId!,
+        { ...payload, correctionReason },
+      )
+      : this.medicalRecordsService.createVeterinaryRecord(this.animalId, payload);
+
     this.isSubmitting.set(true);
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    this.medicalRecordsService
-      .createVeterinaryRecord(this.animalId, payload)
+    request$
       .pipe(finalize(() => this.isSubmitting.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.successMessage.set('✓ Ваксинацията е записана успешно.');
-          this.vaccinationForm.reset({
-            vaccineName: '',
-            manufacturer: '',
-            batchNumber: '',
-            administeredAt: this.today,
-            nextDueAt: '',
-            validUntil: '',
-            notes: '',
-          });
+          if (this.isEditMode) {
+            this.successMessage.set('✓ Корекцията е записана успешно.');
+          } else {
+            this.successMessage.set('✓ Ваксинацията е записана успешно.');
+            this.vaccinationForm.reset({
+              vaccineName: '',
+              manufacturer: '',
+              batchNumber: '',
+              administeredAt: this.today,
+              nextDueAt: '',
+              validUntil: '',
+              notes: '',
+              correctionReason: '',
+            });
+          }
 
           timer(2500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.cancel();
@@ -188,13 +265,17 @@ export class VaccinationFormComponent {
             this.errorMessage.set('! Сесията ти е изтекла. Влез отново.');
           } else if (error.status === 403) {
             this.errorMessage.set(
-              '! Само одобрен ветеринар може да записва ваксинации.',
+              typeof error.error?.message === 'string'
+                ? `! ${error.error.message}`
+                : '! Само одобрен ветеринар може да записва ваксинации.',
             );
           } else if (error.status === 404) {
-            this.errorMessage.set('! Пациентът не е намерен.');
+            this.errorMessage.set('! Пациентът или записът не е намерен.');
           } else if (error.status === 400) {
             this.errorMessage.set(
-              '! Данните не са валидни. Провери попълнените полета.',
+              typeof error.error?.message === 'string'
+                ? `! ${error.error.message}`
+                : '! Данните не са валидни. Провери попълнените полета.',
             );
           } else {
             this.errorMessage.set(

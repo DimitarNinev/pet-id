@@ -88,6 +88,14 @@ export interface MedicalRecord {
     id: string;
     name: string;
   } | null;
+
+  correctedAt?: string | null;
+  correctionReason?: string | null;
+  correctedBy?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+  } | null;
 }
 
 export interface CreateMedicalRecord {
@@ -104,6 +112,10 @@ export interface CreateVeterinaryMedicalRecord {
   examination?: Partial<ExaminationDetails>;
   vaccination?: Partial<VaccinationDetails>;
   deworming?: Partial<DewormingDetails>;
+}
+
+export interface CorrectVeterinaryMedicalRecord extends CreateVeterinaryMedicalRecord {
+  correctionReason: string;
 }
 
 @Injectable({
@@ -135,6 +147,17 @@ export class MedicalRecordsService {
   ): Observable<MedicalRecord> {
     return this.http.post<MedicalRecord>(
       `${this.apiUrl}/${animalId}/medical-records`,
+      data,
+    );
+  }
+
+  correctVeterinaryRecord(
+    animalId: string,
+    recordId: string,
+    data: CorrectVeterinaryMedicalRecord,
+  ): Observable<MedicalRecord> {
+    return this.http.patch<MedicalRecord>(
+      `${this.apiUrl}/${animalId}/medical-records/${recordId}`,
       data,
     );
   }

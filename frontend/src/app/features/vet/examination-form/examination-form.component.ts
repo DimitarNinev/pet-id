@@ -1,4 +1,3 @@
-
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -9,13 +8,16 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, timer } from 'rxjs';
+import { Observable, finalize, timer } from 'rxjs';
 import { AppInputComponent } from '../../../components/app-input/app-input';
 import { AppCalendarComponent } from '../../../components/app-calendar/app-calendar';
 import { AppButtonComponent } from '../../../components/app-button/app-button';
 import { HeaderComponent } from '../../../components/header/header.component';
 import { MedicalRecordsService } from '../../../core/services/medical-records.service';
-import type { CreateVeterinaryMedicalRecord } from '../../../core/services/medical-records.service';
+import type {
+  CreateVeterinaryMedicalRecord,
+  MedicalRecord,
+} from '../../../core/services/medical-records.service';
 
 interface Patient {
   id: string;
@@ -27,6 +29,10 @@ interface Patient {
   dateOfBirth: string | null;
   microchipId: string | null;
 }
+
+/** "2026-12-03T12:00:00.000Z" → "2026-12-03" */
+const toDateValue = (iso: string | null | undefined): string =>
+  iso ? iso.slice(0, 10) : '';
 
 @Component({
   selector: 'app-examination-form',
@@ -51,6 +57,11 @@ export class ExaminationFormComponent {
 
   readonly animalId = this.route.snapshot.paramMap.get('animalId');
 
+  /** id на записа при корекция; null при нов запис. */
+  readonly recordId = this.route.snapshot.paramMap.get('recordId');
+  readonly isEditMode = this.recordId !== null;
+  readonly recordLoaded = signal(false);
+
   readonly patient = signal<Patient | null>(
     history.state?.animal ?? null,
   );
@@ -70,7 +81,39 @@ export class ExaminationFormComponent {
     recommendations: ['', Validators.maxLength(3000)],
     weightKg: ['', Validators.pattern(/^\d+(\.\d+)?$/)],
     temperatureC: ['', Validators.pattern(/^\d+(\.\d+)?$/)],
+    correctionReason: ['', Validators.maxLength(300)],
   });
+
+  constructor() {
+    if (this.isEditMode) {
+      this.loadRecordForCorrection();
+    }
+  }
+
+  private loadRecordForCorrection(): void {
+    const record: MedicalRecord | null = history.state?.record ?? null;
+    const examination = record?.id === this.recordId ? record?.examination : null;
+
+    if (!record || !examination) {
+      this.errorMessage.set(
+        'Записът за корекция не е наличен. Отвори го отново от медицинската история.',
+      );
+      return;
+    }
+
+    this.examinationForm.patchValue({
+      occurredAt: toDateValue(record.occurredAt),
+      reason: examination.reason ?? '',
+      symptoms: examination.symptoms ?? '',
+      clinicalFindings: examination.clinicalFindings ?? '',
+      diagnosis: examination.diagnosis ?? '',
+      recommendations: examination.recommendations ?? '',
+      weightKg: examination.weightKg != null ? String(examination.weightKg) : '',
+      temperatureC: examination.temperatureC != null ? String(examination.temperatureC) : '',
+    });
+
+    this.recordLoaded.set(true);
+  }
 
   private getToday(): string {
     const now = new Date();
@@ -83,13 +126,18 @@ export class ExaminationFormComponent {
 
   cancel(): void {
     const previousState = history.state;
+    const state = {
+      animal: previousState?.animal ?? null,
+      searchQuery: previousState?.searchQuery ?? '',
+    };
 
-    this.router.navigate(['/vet/search'], {
-      state: {
-        animal: previousState?.animal ?? null,
-        searchQuery: previousState?.searchQuery ?? '',
-      },
-    });
+    // При корекция се връщаме в медицинската история.
+    if (this.isEditMode && this.animalId) {
+      void this.router.navigate(['/animals', this.animalId, 'medical-records'], { state });
+      return;
+    }
+
+    void this.router.navigate(['/vet/search'], { state });
   }
 
   onSubmit(): void {
@@ -104,6 +152,22 @@ export class ExaminationFormComponent {
 
     if (!this.patient() || this.patient()?.id !== this.animalId) {
       this.errorMessage.set('Информацията за пациента липсва. Върни се към търсенето и отвори пациента отново.');
+      return;
+    }
+
+    if (this.isEditMode && !this.recordLoaded()) {
+      this.errorMessage.set(
+        'Записът за корекция не е наличен. Отвори го отново от медицинската история.',
+      );
+      return;
+    }
+
+    // Преди общата проверка – иначе празната причина дава общо съобщение.
+    const correctionReason =
+      this.examinationForm.controls.correctionReason.value?.trim() ?? '';
+
+    if (this.isEditMode && correctionReason.length < 3) {
+      this.errorMessage.set('Опиши причината за корекцията (поне 3 символа).');
       return;
     }
 
@@ -142,26 +206,38 @@ export class ExaminationFormComponent {
       },
     };
 
+    const request$: Observable<MedicalRecord> = this.isEditMode
+      ? this.medicalRecordsService.correctVeterinaryRecord(
+        this.animalId,
+        this.recordId!,
+        { ...payload, correctionReason },
+      )
+      : this.medicalRecordsService.createVeterinaryRecord(this.animalId, payload);
+
     this.isSubmitting.set(true);
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    this.medicalRecordsService
-      .createVeterinaryRecord(this.animalId, payload)
+    request$
       .pipe(finalize(() => this.isSubmitting.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.successMessage.set('✓ Прегледът е записан успешно.');
-          this.examinationForm.reset({
-            occurredAt: this.today,
-            reason: '',
-            symptoms: '',
-            clinicalFindings: '',
-            diagnosis: '',
-            recommendations: '',
-            weightKg: '',
-            temperatureC: '',
-          });
+          if (this.isEditMode) {
+            this.successMessage.set('✓ Корекцията е записана успешно.');
+          } else {
+            this.successMessage.set('✓ Прегледът е записан успешно.');
+            this.examinationForm.reset({
+              occurredAt: this.today,
+              reason: '',
+              symptoms: '',
+              clinicalFindings: '',
+              diagnosis: '',
+              recommendations: '',
+              weightKg: '',
+              temperatureC: '',
+              correctionReason: '',
+            });
+          }
 
           timer(2500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.cancel();
@@ -172,13 +248,17 @@ export class ExaminationFormComponent {
             this.errorMessage.set('! Сесията ти е изтекла. Влез отново.');
           } else if (error.status === 403) {
             this.errorMessage.set(
-              '! Нямаш право да създаваш медицински записи.',
+              typeof error.error?.message === 'string'
+                ? `! ${error.error.message}`
+                : '! Нямаш право да създаваш медицински записи.',
             );
           } else if (error.status === 404) {
-            this.errorMessage.set('! Пациентът не е намерен.');
+            this.errorMessage.set('! Пациентът или записът не е намерен.');
           } else if (error.status === 400) {
             this.errorMessage.set(
-              '! Данните не са валидни. Провери попълнените полета.',
+              typeof error.error?.message === 'string'
+                ? `! ${error.error.message}`
+                : '! Данните не са валидни. Провери попълнените полета.',
             );
           } else {
             this.errorMessage.set(

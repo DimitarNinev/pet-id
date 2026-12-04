@@ -3,8 +3,12 @@
 
   <main>
     <div class="header">
-      <h1>Нова ваксинация</h1>
-      <p>Регистрирай поставена ваксина в медицинското досие.</p>
+      <h1>{{ isEditMode ? 'Корекция на ваксинация' : 'Нова ваксинация' }}</h1>
+      <p>
+        {{ isEditMode
+        ? 'Поправи грешно въведените данни. Корекцията ще бъде видима в медицинската история.'
+        : 'Регистрирай поставена ваксина в медицинското досие.' }}
+      </p>
     </div>
 
     @if (patient(); as animal) {
@@ -79,6 +83,13 @@
             <app-input label="Бележки" type="textarea" formControlName="notes"
               placeholder="Допълнителна информация за ваксинацията..."></app-input>
           </div>
+
+          @if (isEditMode) {
+          <div class="row-field full-width">
+            <app-input label="Причина за корекцията" type="textarea" formControlName="correctionReason"
+              [required]="true" placeholder="Напр. грешно въведен партиден номер"></app-input>
+          </div>
+          }
         </div>
 
         @if (errorMessage()) {
@@ -96,7 +107,7 @@
 
           <app-button class="button" type="submit" [disabled]="isSubmitting() || !patient()"
             [isLoading]="isSubmitting()">
-            {{ isSubmitting() ? 'Запазване...' : 'Запази ваксинацията' }}
+            {{ isSubmitting() ? 'Запазване...' : (isEditMode ? 'Запази корекцията' : 'Запази ваксинацията') }}
           </app-button>
         </div>
       </section>

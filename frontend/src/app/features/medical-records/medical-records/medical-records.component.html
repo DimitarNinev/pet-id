@@ -8,10 +8,12 @@
     </div>
 
     <div class="create-record-section">
-      @if (userRole() == 'OWNER') {
-      <h2 class="name">{{animalName()}}</h2>
+      @if (animalName()) {
+      <h2 class="name">{{ animalName() }}</h2>
+      }
 
-      <app-button class="button" type="submit" [small]="true" (click)="newRecordsForm()">
+      @if (userRole() == 'OWNER') {
+      <app-button class="button" type="submit" [small]="true" (btnClick)="newRecordsForm()">
         + Добави лична бележка
       </app-button>
       }
@@ -268,6 +270,28 @@
             Автор: {{ record.createdBy.firstName }}
             {{ record.createdBy.lastName }}
           </small>
+          }
+
+          @if (record.correctedAt) {
+          <div class="correction-label">
+            <strong>
+              Коригирано на {{ record.correctedAt | date:'dd.MM.yyyy' }}
+              @if (record.correctedBy) {
+              от {{ record.correctedBy.firstName }} {{ record.correctedBy.lastName }}
+              }
+            </strong>
+            @if (record.correctionReason) {
+            <span>Причина: {{ record.correctionReason }}</span>
+            }
+          </div>
+          }
+
+          @if (canCorrect(record)) {
+          <div class="correction-action">
+            <app-button class="button" type="reset" [small]="true" (btnClick)="openCorrection(record)">
+              Коригирай
+            </app-button>
+          </div>
           }
         </article>
         }

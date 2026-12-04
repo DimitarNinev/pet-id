@@ -3,8 +3,12 @@
 
   <main>
     <div class="header">
-      <h1>Нов ветеринарен преглед</h1>
-      <p>Попълни данните от прегледа на пациента.</p>
+      <h1>{{ isEditMode ? 'Корекция на преглед' : 'Нов ветеринарен преглед' }}</h1>
+      <p>
+        {{ isEditMode
+        ? 'Поправи грешно въведените данни. Корекцията ще бъде видима в медицинската история.'
+        : 'Попълни данните от прегледа на пациента.' }}
+      </p>
     </div>
 
     @if (patient(); as animal) {
@@ -106,6 +110,19 @@
           </div>
         </div>
 
+        @if (isEditMode) {
+        <div class="devider"></div>
+
+        <h2>Корекция</h2>
+
+        <div class="form-grid">
+          <div class="row-field full-width">
+            <app-input label="Причина за корекцията" type="textarea" formControlName="correctionReason"
+              [required]="true" placeholder="Напр. грешно въведено тегло"></app-input>
+          </div>
+        </div>
+        }
+
         @if (errorMessage()) {
         <p class="error-message">{{ errorMessage() }}</p>
         }
@@ -121,7 +138,7 @@
 
           <app-button class="button" type="submit" [disabled]="isSubmitting() || !patient()"
             [isLoading]="isSubmitting()">
-            {{ isSubmitting() ? 'Запазване...' : 'Запази прегледа' }}
+            {{ isSubmitting() ? 'Запазване...' : (isEditMode ? 'Запази корекцията' : 'Запази прегледа') }}
           </app-button>
         </div>
       </section>
