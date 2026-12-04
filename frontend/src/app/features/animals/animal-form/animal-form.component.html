@@ -49,13 +49,13 @@
           </div>
 
           <div class="row-field">
-            <app-calendar label="Дата на раждане" formControlName="dateOfBirth" [max]="today">
+            <app-calendar label="Дата на раждане" formControlName="dateOfBirth" [min]="minBirthDate" [max]="today">
             </app-calendar>
           </div>
 
           <div class="row-field">
             <app-input label="Номер на микрочип" type="text" formControlName="microchipId"
-              placeholder="Въведи номер, ако има">
+              placeholder="15 цифри, ако има">
             </app-input>
           </div>
         </div>

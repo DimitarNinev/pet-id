@@ -18,6 +18,8 @@ import { AnimalsService } from './animals.service.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import { CreateAnimalDto } from './dto/create-animal.dto.js';
+import { UpdateAnimalDto } from './dto/update-animal.dto.js';
 
 interface AuthenticatedRequest {
   user: {
@@ -62,7 +64,7 @@ export class AnimalsController {
   @Post()
   create(
     @Req() request: AuthenticatedRequest,
-    @Body() body: CreateAnimalBody,
+    @Body() body: CreateAnimalDto,
   ) {
     return this.animalsService.create(request.user.sub, body);
   }
@@ -159,7 +161,7 @@ export class AnimalsController {
   update(
     @Req() request: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() body: UpdateAnimalBody,
+    @Body() body: UpdateAnimalDto,
   ) {
     return this.animalsService.update(
       request.user.sub,

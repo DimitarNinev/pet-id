@@ -1,8 +1,17 @@
-import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { randomBytes } from 'node:crypto';
 import { SupabaseStorageService } from './supabase-storage.service.js';
+import { CreateAnimalDto } from './dto/create-animal.dto.js';
+import { UpdateAnimalDto } from './dto/update-animal.dto.js';
+import { MAX_ANIMAL_AGE_YEARS } from './animal.constants.js';
 
 function generatePetId(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -64,8 +73,10 @@ export class AnimalsService {
     const animal = await this.prisma.animal.findFirst({
       where: {
         OR: [
-          { petId: searchValue },
-          { microchipId: searchValue },
+          // Pet ID се генерира с главни букви – приемаме и малки.
+          { petId: searchValue.toUpperCase() },
+          // Микрочипът се пази без интервали.
+          { microchipId: searchValue.replace(/\s+/g, '') },
         ],
       },
       select: {
@@ -92,52 +103,39 @@ export class AnimalsService {
     return animal;
   }
 
-  async create(
-    userId: string,
-    data: {
-      name: string;
-      species: string;
-      breed?: string;
-      sex?: string;
-      dateOfBirth?: string;
-      microchipId?: string;
-      notes?: string;
-    },
-  ) {
-    try {
-      return await this.prisma.animal.create({
-        data: {
-          petId: generatePetId(),
-          name: data.name,
-          species: data.species,
-          breed: data.breed,
-          sex: data.sex,
-          dateOfBirth: data.dateOfBirth
-            ? new Date(data.dateOfBirth)
-            : undefined,
-          microchipId: data.microchipId,
-          notes: data.notes,
-          owners: {
-            create: {
-              user: {
-                connect: { id: userId },
+  async create(userId: string, dto: CreateAnimalDto) {
+    const dateOfBirth = this.parseDateOfBirth(dto.dateOfBirth);
+
+    // Pet ID е случаен; при (практически невъзможно) съвпадение опитваме с нов.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.prisma.animal.create({
+          data: {
+            petId: generatePetId(),
+            name: dto.name,
+            species: dto.species,
+            breed: dto.breed ?? null,
+            sex: dto.sex ?? null,
+            dateOfBirth,
+            microchipId: dto.microchipId ?? null,
+            notes: dto.notes ?? null,
+            owners: {
+              create: {
+                user: {
+                  connect: { id: userId },
+                },
+                isPrimary: true,
               },
-              isPrimary: true,
             },
           },
-        },
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new ConflictException(
-          'Този номер на микрочип вече е регистриран.',
-        );
-      }
+        });
+      } catch (error) {
+        if (this.isUniqueViolation(error, 'petId') && attempt < 3) {
+          continue;
+        }
 
-      throw error;
+        this.rethrowMicrochipConflict(error);
+      }
     }
   }
 
@@ -160,43 +158,100 @@ export class AnimalsService {
     return animal;
   }
 
-
-  async update(
-    userId: string,
-    animalId: string,
-    data: {
-      name?: string;
-      species?: string;
-      breed?: string | null;
-      sex?: string | null;
-      dateOfBirth?: string | null;
-      microchipId?: string | null;
-      notes?: string | null;
-    },
-  ) {
+  async update(userId: string, animalId: string, dto: UpdateAnimalDto) {
     // Проверяваме дали животното принадлежи на потребителя.
     await this.findOne(userId, animalId);
 
-    return this.prisma.animal.update({
-      where: {
-        id: animalId,
-      },
-      data: {
-        ...(data.name !== undefined && { name: data.name }),
-        ...(data.species !== undefined && { species: data.species }),
-        ...(data.breed !== undefined && { breed: data.breed }),
-        ...(data.sex !== undefined && { sex: data.sex }),
-        ...(data.dateOfBirth !== undefined && {
-          dateOfBirth: data.dateOfBirth
-            ? new Date(data.dateOfBirth)
-            : null,
-        }),
-        ...(data.microchipId !== undefined && {
-          microchipId: data.microchipId,
-        }),
-        ...(data.notes !== undefined && { notes: data.notes }),
-      },
-    });
+    // undefined = не се променя; null = изчиства полето.
+    const data: Prisma.AnimalUpdateInput = {
+      ...(dto.name !== undefined && { name: dto.name }),
+      ...(dto.species !== undefined && { species: dto.species }),
+      ...(dto.breed !== undefined && { breed: dto.breed }),
+      ...(dto.sex !== undefined && { sex: dto.sex }),
+      ...(dto.dateOfBirth !== undefined && {
+        dateOfBirth: this.parseDateOfBirth(dto.dateOfBirth),
+      }),
+      ...(dto.microchipId !== undefined && { microchipId: dto.microchipId }),
+      ...(dto.notes !== undefined && { notes: dto.notes }),
+    };
+
+    try {
+      return await this.prisma.animal.update({
+        where: { id: animalId },
+        data,
+      });
+    } catch (error) {
+      this.rethrowMicrochipConflict(error);
+    }
+  }
+
+  /**
+   * "YYYY-MM-DD" → Date. Не може да е в бъдещето
+   * или преди повече от MAX_ANIMAL_AGE_YEARS години.
+   */
+  private parseDateOfBirth(value: string | null | undefined): Date | null {
+    if (!value) return null;
+
+    const day = value.slice(0, 10);
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Sofia',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+
+    if (day > today) {
+      throw new BadRequestException(
+        'Датата на раждане не може да е в бъдещето.',
+      );
+    }
+
+    const earliest = `${Number(today.slice(0, 4)) - MAX_ANIMAL_AGE_YEARS}${today.slice(4)}`;
+
+    if (day < earliest) {
+      throw new BadRequestException(
+        `Датата на раждане не може да е преди повече от ${MAX_ANIMAL_AGE_YEARS} години.`,
+      );
+    }
+
+    return new Date(`${day}T00:00:00.000Z`);
+  }
+
+  /** Уникалният микрочип вече е зает – връщаме 409 с указания вместо 500. */
+  private rethrowMicrochipConflict(error: unknown): never {
+    // Единствените уникални полета, които потребителят задава, са микрочипът
+    // (petId се генерира и се обработва отделно в create).
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002' &&
+      !this.isUniqueViolation(error, 'petId')
+    ) {
+      throw new ConflictException(this.getMicrochipConflictMessage());
+    }
+
+    throw error;
+  }
+
+  private isUniqueViolation(error: unknown, field: string): boolean {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002' &&
+      // target е списък с полета или име на индекса – зависи от версията на Prisma.
+      JSON.stringify(error.meta?.target ?? '').includes(field)
+    );
+  }
+
+  private getMicrochipConflictMessage(): string {
+    const email = process.env.SUPPORT_EMAIL?.trim();
+    const contact = email
+      ? `пиши ни на ${email}`
+      : 'свържи се с администратора на платформата';
+
+    return (
+      'Този номер на микрочип вече е регистриран към друго животно. ' +
+      `Ако животното е твое, ${contact} и посочи номера на микрочипа ` +
+      'и Pet ID на твоя любимец. Ще проверим и ще освободим номера.'
+    );
   }
 
   async uploadPhoto(

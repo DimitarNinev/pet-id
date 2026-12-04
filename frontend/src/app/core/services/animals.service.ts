@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import { Animal, CreateAnimalDto } from '../../models/animal.model';
+import { Animal, CreateAnimalDto, UpdateAnimalDto } from '../../models/animal.model';
 import { API_BASE_URL } from '../config/api.config';
 
 @Injectable({
@@ -24,7 +24,7 @@ export class AnimalsService {
     return this.http.get<Animal>(`${this.apiUrl}/${id}`);
   }
 
-  update(id: string, data: Partial<CreateAnimalDto>): Observable<Animal> {
+  update(id: string, data: UpdateAnimalDto): Observable<Animal> {
     return this.http.patch<Animal>(
       `${this.apiUrl}/${id}`,
       data,

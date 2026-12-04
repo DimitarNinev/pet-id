@@ -24,7 +24,8 @@
 
         <div class="photo-content">
           @if (photoPreview(); as preview) {
-          <img [src]="preview" alt="Преглед на новата снимка" class="animal-photo" onload="this.classList.add('loaded')">
+          <img [src]="preview" alt="Преглед на новата снимка" class="animal-photo"
+            onload="this.classList.add('loaded')">
           } @else if (photoUrl(); as currentPhoto) {
           <img [src]="currentPhoto" alt="Снимка на любимеца" class="animal-photo" onload="this.classList.add('loaded')">
           } @else if (isLoadingPhoto()) {
@@ -91,12 +92,12 @@
         </div>
 
         <div class="row-field">
-          <app-calendar label="Дата на раждане" formControlName="dateOfBirth" [max]="today">
+          <app-calendar label="Дата на раждане" formControlName="dateOfBirth" [min]="minBirthDate" [max]="today">
           </app-calendar>
         </div>
 
         <div class="row-field">
-          <app-input label="Номер на микрочип" type="text" formControlName="microchipId">
+          <app-input label="Номер на микрочип" type="text" formControlName="microchipId" placeholder="15 цифри, ако има">
           </app-input>
         </div>
 

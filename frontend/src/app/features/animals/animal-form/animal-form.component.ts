@@ -18,6 +18,11 @@ import { AppButtonComponent } from "../../../components/app-button/app-button";
 import { AppCalendarComponent } from "../../../components/app-calendar/app-calendar";
 import { HeaderComponent } from "../../../components/header/header.component";
 import { toDateInputValue } from '../../../core/utils/date.utils';
+import {
+  getMinBirthDate,
+  normalizeMicrochip,
+  validateAnimalForm,
+} from '../../../core/utils/animal-validation';
 
 @Component({
   selector: 'app-animal-form',
@@ -48,6 +53,8 @@ export class AnimalFormComponent implements OnDestroy {
   ];
 
   private readonly maxPhotoSize = 5 * 1024 * 1024;
+
+  readonly minBirthDate = getMinBirthDate();
 
   readonly animalForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
@@ -83,6 +90,13 @@ export class AnimalFormComponent implements OnDestroy {
 
     const value = this.animalForm.getRawValue();
 
+    const validationError = validateAnimalForm(value);
+
+    if (validationError) {
+      this.errorMessage.set(validationError);
+      return;
+    }
+
     const dateValue = value.dateOfBirth as unknown as Date | string | null;
 
     let formattedDate: string | undefined;
@@ -111,7 +125,7 @@ export class AnimalFormComponent implements OnDestroy {
       breed: value.breed.trim() || undefined,
       sex: value.sex || undefined,
       dateOfBirth: formattedDate,
-      microchipId: value.microchipId.trim() || undefined,
+      microchipId: normalizeMicrochip(value.microchipId) || undefined,
       notes: value.notes.trim() || undefined,
     };
 
@@ -136,7 +150,9 @@ export class AnimalFormComponent implements OnDestroy {
         this.isSubmitting.set(false);
 
         if (error.status === 409) {
-          this.errorMessage.set('Този номер на микрочип вече е регистриран.');
+          this.errorMessage.set(
+            error.error?.message || 'Този номер на микрочип вече е регистриран.',
+          );
         } else if (error.status === 401) {
           this.errorMessage.set('Сесията ти е изтекла. Влез отново в профила си.');
         } else {

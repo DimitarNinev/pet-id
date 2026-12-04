@@ -19,10 +19,15 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import {
+  getMinBirthDate,
+  normalizeMicrochip,
+  validateAnimalForm,
+} from '../../../core/utils/animal-validation';
 
 
 import { AnimalsService } from '../../../core/services/animals.service';
-import { Animal, CreateAnimalDto } from '../../../models/animal.model';
+import { Animal, UpdateAnimalDto } from '../../../models/animal.model';
 import { AppInputComponent } from "../../../components/app-input/app-input";
 import { AppDropdownComponent } from "../../../components/app-dropdown/app-dropdown";
 import { AppButtonComponent } from "../../../components/app-button/app-button";
@@ -65,6 +70,7 @@ export class AnimalEditComponent implements OnInit, OnDestroy {
   private readonly maxPhotoSize = 5 * 1024 * 1024;
 
   readonly today = toDateInputValue(new Date());
+  readonly minBirthDate = getMinBirthDate();
 
   readonly animalForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
@@ -182,6 +188,13 @@ export class AnimalEditComponent implements OnInit, OnDestroy {
 
     const value = this.animalForm.getRawValue();
 
+    const validationError = validateAnimalForm(value);
+
+    if (validationError) {
+      this.errorMessage.set(validationError);
+      return;
+    }
+
     const dateValue = value.dateOfBirth as unknown as Date | string | null;
 
     let formattedDate: string | undefined;
@@ -204,14 +217,15 @@ export class AnimalEditComponent implements OnInit, OnDestroy {
       formattedDate = `${year}-${month}-${day}`;
     }
 
-    const data: Partial<CreateAnimalDto> = {
+    // null изчиства полето – иначе изтрит микрочип, порода или бележка остават на сървъра.
+    const data: UpdateAnimalDto = {
       name: value.name.trim(),
       species: value.species,
-      breed: value.breed.trim() || undefined,
-      sex: value.sex || undefined,
-      dateOfBirth: formattedDate,
-      microchipId: value.microchipId.trim() || undefined,
-      notes: value.notes.trim() || undefined,
+      breed: value.breed.trim() || null,
+      sex: value.sex || null,
+      dateOfBirth: formattedDate ?? null,
+      microchipId: normalizeMicrochip(value.microchipId) || null,
+      notes: value.notes.trim() || null,
     };
 
     this.isSubmitting.set(true);
@@ -239,7 +253,9 @@ export class AnimalEditComponent implements OnInit, OnDestroy {
         this.errorMessage.set(error.status === 404
           ? 'Животното не е намерено или нямаш достъп до него.'
           : error.status === 409
-            ? 'Този номер на микрочип вече е регистриран.'
+            ? (typeof error.error?.message === 'string'
+              ? error.error.message
+              : 'Този номер на микрочип вече е регистриран.')
             : error.status === 401
               ? 'Сесията ти е изтекла. Влез отново.'
               : typeof error.error?.message === 'string'
