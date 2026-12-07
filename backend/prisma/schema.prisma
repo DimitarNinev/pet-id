@@ -52,6 +52,15 @@ enum ReminderCloseReason {
   OTHER
 }
 
+enum DocumentCategory {
+  PASSPORT
+  LAB_RESULTS
+  PRESCRIPTION
+  INSURANCE
+  CERTIFICATE
+  OTHER
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -85,6 +94,8 @@ model User {
 
   closedVaccinationReminders Vaccination[] @relation("VaccinationReminderClosedBy")
   closedDewormingReminders   Deworming[]   @relation("DewormingReminderClosedBy")
+
+  uploadedDocuments AnimalDocument[] @relation("AnimalDocumentUploader")
 }
 
 model Organization {
@@ -133,6 +144,7 @@ model Animal {
   owners            AnimalOwner[]
   medicalRecords    MedicalRecord[]
   personalReminders Reminder[]
+  documents         AnimalDocument[]
 }
 
 model AnimalOwner {
@@ -311,4 +323,25 @@ model RefreshToken {
   @@index([userId])
   @@index([familyId])
   @@index([expiresAt])
+}
+
+model AnimalDocument {
+  id               String           @id @default(cuid())
+  animalId         String
+  uploadedById     String?
+  category         DocumentCategory
+  title            String
+  originalFileName String
+  mimeType         String
+  sizeBytes        Int
+  storagePath      String           @unique
+  // Дата на самия документ (напр. кога е направено изследването).
+  documentDate     DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  animal     Animal @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  uploadedBy User?  @relation("AnimalDocumentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([animalId])
 }

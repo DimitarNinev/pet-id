@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { randomBytes } from 'node:crypto';
 import { SupabaseStorageService } from './supabase-storage.service.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { CreateAnimalDto } from './dto/create-animal.dto.js';
 import { UpdateAnimalDto } from './dto/update-animal.dto.js';
 import { MAX_ANIMAL_AGE_YEARS } from './animal.constants.js';
@@ -30,6 +31,7 @@ export class AnimalsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storageService: SupabaseStorageService,
+    private readonly documentsService: DocumentsService,
   ) { }
 
   async findAll(userId: string) {
@@ -355,7 +357,10 @@ export class AnimalsService {
   }
 
   async remove(userId: string, animalId: string) {
-    return this.prisma.$transaction(async (tx) => {
+    // Пътищата трябват преди изтриването – после редовете в базата ги няма.
+    const documentPaths = await this.documentsService.getStoragePaths(animalId);
+
+    const deleted = await this.prisma.$transaction(async (tx) => {
       const animal = await tx.animal.findFirst({
         where: {
           id: animalId,
@@ -436,6 +441,20 @@ export class AnimalsService {
         },
       });
     });
+
+    // Файловете се трият едва след успешното изтриване в базата.
+    // Грешка тук не връща изтриването назад – само остава файл без запис.
+    await this.documentsService.deleteFiles(documentPaths);
+
+    if (deleted.photoPath) {
+      try {
+        await this.storageService.deletePhoto(deleted.photoPath);
+      } catch {
+        // Снимката остава в storage, но животното вече е изтрито.
+      }
+    }
+
+    return deleted;
   }
 
 }

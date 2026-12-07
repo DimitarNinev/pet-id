@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -26,11 +27,13 @@ import { AnimalsService } from '../../../core/services/animals.service';
 import type { Animal } from '../../../models/animal.model';
 import { AppButtonComponent } from '../../../components/app-button/app-button';
 import { HeaderComponent } from '../../../components/header/header.component';
+import { PetAgePipe } from '../../../core/pipes/pet-age.pipe';
+import { getLifeStage } from '../../../core/utils/pet-age';
 
 @Component({
   selector: 'app-animal-details',
   standalone: true,
-  imports: [DatePipe, RouterLink, AppButtonComponent, HeaderComponent],
+  imports: [DatePipe, RouterLink, AppButtonComponent, HeaderComponent, PetAgePipe],
   templateUrl: './animal-details.component.html',
   styleUrl: './animal-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +48,10 @@ export class AnimalDetailsComponent implements OnInit {
 
   readonly animalId = signal('');
   readonly animal = signal<Animal | null>(null);
+  readonly lifeStage = computed(() => {
+    const pet = this.animal();
+    return pet ? getLifeStage(pet.species, pet.dateOfBirth) : null;
+  });
   readonly photoUrl = signal<string | null>(null);
   readonly isLoading = signal(true);
   readonly errorMessage = signal('');

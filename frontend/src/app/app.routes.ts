@@ -42,6 +42,13 @@ export const routes: Routes = [
       import('./features/animals/animal-edit/animal-edit.component')
         .then((m) => m.AnimalEditComponent),
   },
+    {
+    path: 'animals/:animalId/documents',
+    canActivate: [ownerGuard],
+    loadComponent: () =>
+      import('./features/animals/animal-documents/animal-documents.component')
+        .then((m) => m.AnimalDocumentsComponent),
+  },
   {
     path: 'animals/:id',
     canActivate: [ownerGuard],

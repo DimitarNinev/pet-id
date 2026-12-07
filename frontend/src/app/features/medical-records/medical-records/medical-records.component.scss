@@ -10,8 +10,21 @@
       border-radius: var(--radius-xl);
       box-shadow: var(--shadow-xl);
 
-      .name {
-        margin: 0 0 var(--spacing-sm);
+      .panel-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--spacing-md);
+        margin-bottom: var(--spacing-lg);
+
+        .name {
+          margin: 0;
+        }
+
+        .heading-actions {
+          display: flex;
+          gap: var(--spacing-sm);
+        }
       }
 
       .filters {
@@ -302,6 +315,15 @@
 
     .create-record-section {
       padding: var(--spacing-lg);
+
+      .panel-heading {
+        flex-direction: column;
+        align-items: flex-start;
+
+        .heading-actions {
+          width: 100%;
+        }
+      }
 
       .filters {
         display: grid;

@@ -1,0 +1,199 @@
+<div class="documents-page">
+  <header-component></header-component>
+
+  <main>
+    <div class="header">
+      <h1>Документи{{ animalName() ? ' на ' + animalName() : '' }}</h1>
+      <p>Паспорт, изследвания, рецепти и други документи – на едно място. Виждаш ги само ти.</p>
+    </div>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Документи</h2>
+          <small>{{ documents().length }} от {{ maxDocuments }}</small>
+        </div>
+
+        <div class="heading-actions">
+          <app-button type="button" class="button no-margin" [small]="true" [disabled]="limitReached() && !showUpload()"
+            (btnClick)="toggleUpload()">
+            {{ showUpload() ? 'Затвори' : '+ Качи документ' }}
+          </app-button>
+        </div>
+      </div>
+
+      @if (limitReached() && !showUpload()) {
+      <p class="form-message info">
+        Достигнат е лимитът от {{ maxDocuments }} документа. Изтрий някой стар, за да качиш нов.
+      </p>
+      }
+
+      @if (showUpload()) {
+      <form class="upload-form" [formGroup]="uploadForm" (ngSubmit)="upload()">
+        <label class="file-picker">
+          <input type="file" [accept]="acceptTypes" (change)="onFileSelected($event)" />
+          <span class="file-picker-button">Избери файл или снимай</span>
+          <span class="file-picker-name">
+            @if (selectedFile(); as file) {
+            {{ file.name }} · {{ formatSize(file.size) }}
+            } @else {
+            PDF, JPG, PNG или WEBP · до 10 MB
+            }
+          </span>
+        </label>
+
+        <div class="form-grid">
+          <div class="row-field">
+            <app-input label="Заглавие" formControlName="title" [required]="true"
+              placeholder="Например: Изследване на кръв"></app-input>
+          </div>
+
+          <div class="row-field">
+            <app-dropdown label="Категория" [options]="categoryOptions" formControlName="category"
+              [required]="true"></app-dropdown>
+          </div>
+
+          <div class="row-field">
+            <app-calendar label="Дата на документа" placeholder="По желание" formControlName="documentDate"
+              [max]="today"></app-calendar>
+          </div>
+        </div>
+
+        @if (uploadError()) {
+        <p class="form-message error">{{ uploadError() }}</p>
+        }
+
+        <div class="item-actions">
+          <app-button type="submit" class="button" [small]="true" [disabled]="isUploading()"
+            [isLoading]="isUploading()">
+            {{ isUploading() ? 'Качване...' : 'Качи' }}
+          </app-button>
+        </div>
+      </form>
+      }
+
+      @if (successMessage()) {
+      <p class="form-message success">{{ successMessage() }}</p>
+      }
+
+      @if (actionError()) {
+      <p class="form-message error">{{ actionError() }}</p>
+      }
+
+      @if (isLoading()) {
+      <div class="state-message">
+        <span class="loader"></span>
+        <p>Зареждане на документите...</p>
+      </div>
+      } @else if (loadError()) {
+      <div class="state-message">
+        <p>{{ loadError() }}</p>
+        <app-button type="reset" class="button" (btnClick)="loadDocuments()">Опитай отново</app-button>
+      </div>
+      } @else if (documents().length === 0) {
+      <div class="state-message">
+        <h3>Все още няма документи</h3>
+        <p>Качи паспорта, резултати от изследвания или рецепти, за да ги имаш винаги под ръка.</p>
+      </div>
+      } @else {
+      <nav class="filters">
+        @for (filter of filters(); track filter.value) {
+        <a [class.active]="activeFilter() === filter.value" (click)="setFilter(filter.value)">
+          {{ filter.label }} <span>{{ filter.count }}</span>
+        </a>
+        }
+      </nav>
+
+      <div class="document-list">
+        @for (doc of filteredDocuments(); track doc.id) {
+        <article class="document-item">
+          <div class="document-icon" [class.pdf]="isPdf(doc)" aria-hidden="true">
+            {{ isPdf(doc) ? 'PDF' : 'IMG' }}
+          </div>
+
+          @if (editingId() === doc.id) {
+          <div class="edit">
+            <form class="edit-form" [formGroup]="editForm" (ngSubmit)="saveEdit(doc)">
+              <div class="form-grid">
+                <div class="row-field">
+                  <app-input label="Заглавие" formControlName="title" [required]="true"></app-input>
+                </div>
+
+                <div class="row-field">
+                  <app-dropdown label="Категория" [options]="categoryOptions" formControlName="category"
+                    [required]="true"></app-dropdown>
+                </div>
+
+                <div class="row-field">
+                  <app-calendar label="Дата на документа" placeholder="Без дата" formControlName="documentDate"
+                    [max]="today"></app-calendar>
+                </div>
+              </div>
+            </form>
+
+            <div class="item-actions">
+              <app-button type="reset" class="button no-margin" [small]="true" (btnClick)="cancelEdit()">
+                Отказ
+              </app-button>
+              <app-button type="submit" class="button no-margin" [small]="true" [disabled]="busyId() === doc.id">
+                Запази
+              </app-button>
+            </div>
+          </div>
+          } @else {
+          <div class="document-info">
+            <strong>{{ doc.title }}</strong>
+            <small>
+              {{ getCategoryLabel(doc.category) }}
+              ·
+              @if (doc.documentDate) {
+              {{ doc.documentDate | date:'dd.MM.yyyy' }}
+              } @else {
+              качен на {{ doc.createdAt | date:'dd.MM.yyyy' }}
+              }
+              · {{ formatSize(doc.sizeBytes) }}
+            </small>
+          </div>
+
+          @if (confirmDeleteId() === doc.id) {
+          <div class="delete-confirm">
+            <span>Да изтрия ли „{{ doc.title }}“? Това не може да се върне.</span>
+            <div class="item-actions">
+              <app-button type="reset" class="button no-margin" [small]="true" (btnClick)="cancelDelete()">
+                Не
+              </app-button>
+              <app-button type="button" class="button no-margin danger" [small]="true" [disabled]="busyId() === doc.id"
+                (btnClick)="remove(doc)">
+                Да, изтрий
+              </app-button>
+            </div>
+          </div>
+          }
+
+          @if (confirmDeleteId() !== doc.id) {
+          <div class="item-actions">
+            <app-button type="button" class="button no-margin" [small]="true" (btnClick)="open(doc)">
+              Отвори
+            </app-button>
+            <app-button type="reset" class="button no-margin" [small]="true" (btnClick)="startEdit(doc)">
+              Редактирай
+            </app-button>
+            <app-button type="reset" class="button no-margin" [small]="true" (btnClick)="askDelete(doc)">
+              Изтрий
+            </app-button>
+          </div>
+          }
+          }
+        </article>
+        }
+      </div>
+      }
+
+      <div class="actions-btn">
+        <app-button type="reset" class="button" (btnClick)="back()">
+          Назад
+        </app-button>
+      </div>
+    </section>
+  </main>
+</div>

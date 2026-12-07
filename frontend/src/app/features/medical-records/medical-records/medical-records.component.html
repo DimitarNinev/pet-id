@@ -8,15 +8,21 @@
     </div>
 
     <div class="create-record-section">
-      @if (animalName()) {
-      <h2 class="name">{{ animalName() }}</h2>
-      }
+      <div class="panel-heading">
+        <div>
+          @if (animalName()) {
+          <h2 class="name">{{ animalName() }}</h2>
+          }
+        </div>
 
-      @if (userRole() == 'OWNER') {
-      <app-button class="button" type="submit" [small]="true" (btnClick)="newRecordsForm()">
-        + Добави лична бележка
-      </app-button>
-      }
+        <div class="heading-actions">
+          @if (userRole() == 'OWNER') {
+          <app-button class="button" type="submit" [small]="true" (btnClick)="newRecordsForm()">
+            + Добави лична бележка
+          </app-button>
+          }
+        </div>
+      </div>
 
       @if (records().length > 0) {
       <div class="filters">

@@ -6,21 +6,21 @@
   // ========================================
 
   // Primary
-  --color-primary: light-dark(#136d67, #9aa49a);
-  --color-primary-light: #b8e6cb;
+  --color-primary: light-dark(#136d67, #4fb3a5);
+  --color-primary-light: light-dark(#b8e6cb, #2f4a44);
 
   // Secondary
   --color-secondary: #178b78;
-  --color-secondary-light: #b8e6cb;
+  --color-secondary-light: light-dark(#b8e6cb, #2f4a44);
 
   // Backgrounds
   --color-background: light-dark(#F7FAF9, #22242a);
   --color-surface: light-dark(#ffffff, #31333a);
-  --color-surface-secondary: light-dark(#E6F4F1, #22242a);
+  --color-surface-secondary: light-dark(#E6F4F1, #2a2c33);
 
   // Text
   --color-text-primary: light-dark(#2F4A46, #e8eaf2);
-  --color-text-secondary: light-dark(#5B7470, #9c9ea6);
+  --color-text-secondary: light-dark(#526b67, #9c9ea6);
 
   // Borders
   --color-border: light-dark(#DCE7E4, #4d5156);
@@ -224,7 +224,7 @@ main {
       }
 
       p {
-        font: var(--font-size-xs);
+        font-size: var(--font-size-xs);
       }
     }
   }

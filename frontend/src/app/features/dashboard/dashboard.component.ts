@@ -9,6 +9,7 @@ import { Animal } from '../../models/animal.model';
 import { Reminder } from '../../models/reminder.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { PetAgePipe } from '../../core/pipes/pet-age.pipe';
 
 interface DashboardReminder {
   id: string;
@@ -26,7 +27,7 @@ interface DashboardPet extends Animal {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PetAgePipe],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })

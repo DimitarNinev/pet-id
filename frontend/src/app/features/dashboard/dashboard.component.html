@@ -287,7 +287,8 @@
             <article class="pet-card">
               <div class="pet-image-placeholder">
                 @if (pet.photoUrl) {
-                <img [src]="pet.photoUrl" [alt]="'Снимка на ' + pet.name" class="pet-photo" onload="this.classList.add('loaded')">
+                <img [src]="pet.photoUrl" [alt]="'Снимка на ' + pet.name" class="pet-photo"
+                  onload="this.classList.add('loaded')">
                 } @else {
                 <svg width="80" height="80" fill="#000000" viewBox="0 0 32 32" id="icon"
                   xmlns="http://www.w3.org/2000/svg">
@@ -318,7 +319,12 @@
               <div class="pet-info">
                 <h3>{{pet.petId}}</h3>
                 <span class="pet-species">{{ pet.species }}</span>
-                <h3>{{ pet.name }}</h3>
+                <h3>
+                  {{ pet.name }}
+                  @if (pet.dateOfBirth | petAge; as age) {
+                  <span class="pet-age">· {{ age }}</span>
+                  }
+                </h3>
                 <p>{{ pet.breed || 'Породата не е посочена' }}</p>
 
                 @if (pet.dateOfBirth) {

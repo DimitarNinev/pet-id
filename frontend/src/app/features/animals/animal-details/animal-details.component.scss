@@ -102,6 +102,26 @@
             padding: var(--spacing-xl) 0;
         }
 
+        .life-stage-hint {
+            margin-top: var(--spacing-lg);
+            padding: var(--spacing-md) var(--spacing-lg);
+            border-radius: var(--radius-md);
+            background: var(--color-surface-secondary);
+            border: 1px solid var(--color-border);
+
+            strong {
+                color: var(--color-primary);
+                font-size: var(--font-size-sm);
+            }
+
+            p {
+                margin: 4px 0 0;
+                color: var(--color-text-secondary);
+                font-size: var(--font-size-sm);
+                line-height: var(--line-height-normal);
+            }
+        }
+
         .detail-item {
             display: flex;
             flex-direction: column;
@@ -114,6 +134,10 @@
 
             strong {
                 font-size: var(--font-size-base);
+
+                .age-line {
+                    font-weight: var(--font-weight-regular);
+                }
             }
         }
 

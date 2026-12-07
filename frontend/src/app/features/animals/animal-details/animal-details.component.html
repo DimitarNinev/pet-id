@@ -23,9 +23,11 @@
       <div class="animal-hero">
         <div class="animal-avatar">
           @if (photoUrl(); as imageUrl) {
-          <img [src]="imageUrl" [alt]="'Снимка на ' + pet.name" (error)="photoUrl.set(null)" class="animal-photo" onload="this.classList.add('loaded')">
+          <img [src]="imageUrl" [alt]="'Снимка на ' + pet.name" (error)="photoUrl.set(null)" class="animal-photo"
+            onload="this.classList.add('loaded')">
           } @else {
-          <svg width="60" height="60" fill="var(--color-text-primary)" viewBox="0 0 32 32" id="icon" xmlns="http://www.w3.org/2000/svg">
+          <svg width="60" height="60" fill="var(--color-text-primary)" viewBox="0 0 32 32" id="icon"
+            xmlns="http://www.w3.org/2000/svg">
             <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
             <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
             <g id="SVGRepo_iconCarrier">
@@ -69,6 +71,15 @@
           <span>Дата на раждане</span>
           <strong>
             {{ pet.dateOfBirth ? (pet.dateOfBirth | date:'dd.MM.yyyy') : 'Не е посочена' }}
+
+            @if (pet.dateOfBirth | petAge:'full'; as age) {
+            <small class="age-line">
+              · {{ age }}
+              @if (lifeStage(); as stage) {
+              · {{ stage.label }}
+              }
+            </small>
+            }
           </strong>
         </div>
 
@@ -88,6 +99,13 @@
         <p>{{ pet.notes || 'Няма добавени бележки все още.' }}</p>
       </div>
 
+      @if (lifeStage(); as stage) {
+      <div class="life-stage-hint">
+        <strong>{{ stage.label }} ({{ stage.range }})</strong>
+        <p>{{ stage.hint }}</p>
+      </div>
+      }
+
       <div class="animal-actions">
         <app-button class="button" type="reset" (click)="confirmDelete()">
           Изтрий профила
@@ -95,6 +113,10 @@
 
         <app-button class="button" type="button" [routerLink]="['/animals', pet.id, 'medical-records']">
           Медицинска история
+        </app-button>
+
+        <app-button class="button" type="button" [routerLink]="['/animals', pet.id, 'documents']">
+          Документи
         </app-button>
 
         <app-button class="button" type="button" (click)="editAnimal()">
