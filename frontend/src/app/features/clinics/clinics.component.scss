@@ -23,10 +23,7 @@
           .nearby-vets-button {
             color: var(--color-primary);
             font-weight: var(--font-weight-semibold);
-
-            &:hover {
-              text-decoration: underline;
-            }
+            text-decoration: underline;
           }
         }
       }
@@ -192,18 +189,7 @@
       .state-message,
       .empty-state {
         padding: var(--spacing-2xl);
-        color: var(--color-text-secondary);
         text-align: center;
-
-        p {
-          font-size: var(--font-size-xs);
-          line-height: var(--line-height-normal);
-        }
-
-        h3 {
-          margin: var(--spacing-md) 0 var(--spacing-sm);
-          font-size: var(--font-size-lg);
-        }
 
         .empty-icon {
           font-size: 42px;
@@ -237,6 +223,12 @@
             transform: rotate(360deg);
           }
         }
+      }
+
+      .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--spacing-md);
       }
     }
   }
@@ -277,6 +269,10 @@
         button {
           padding: var(--spacing-sm) var(--spacing-md);
         }
+      }
+
+      .form-actions {
+        display: block;
       }
     }
   }

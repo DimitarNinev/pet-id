@@ -4,7 +4,7 @@
     main {
 
         .profile-section {
-            margin-bottom: var(--spacing-2xl);
+            margin-bottom: var(--spacing-xl);
 
             .section-heading {
                 margin-bottom: var(--spacing-xl);
@@ -33,12 +33,6 @@
                     gap: var(--spacing-lg);
                 }
 
-                .form-actions {
-                    display: flex;
-                    justify-content: flex-end;
-                    margin-top: var(--spacing-xl);
-                }
-
                 .field-err {
                     position: absolute;
                     bottom: 0;
@@ -50,7 +44,21 @@
         }
 
         .security-section {
-            margin-bottom: var(--spacing-2xl);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: var(--spacing-xl);
+
+            &.bottom-back {
+                margin: 0 var(--spacing-lg);
+
+                ::ng-deep button {
+                    margin-top: 0;
+                }
+            }
         }
     }
 }
@@ -113,15 +121,12 @@
                             display: none;
                         }
                     }
-
-                    .form-actions {
-                        margin-top: 0;
-
-                        app-button {
-                            width: 100%;
-                        }
-                    }
                 }
+            }
+
+            .form-actions {
+                margin-top: 0;
+                display: block;
             }
         }
     }

@@ -27,7 +27,8 @@
       } @else if (loadError()) {
       <div class="empty-state">
         <p>{{ loadError() }}</p>
-
+      </div>
+      <div class="form-actions">
         <app-button type="reset" (btnClick)="cancel()">
           Назад
         </app-button>
@@ -36,7 +37,8 @@
       <div class="empty-state">
         <h3>Все още нямаш добавени любимци</h3>
         <p>Първо добави любимец, за да можеш да създаваш напомняния.</p>
-
+      </div>
+      <div class="form-actions">
         <app-button type="reset" (btnClick)="cancel()">
           Назад
         </app-button>

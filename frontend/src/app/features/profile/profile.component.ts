@@ -16,7 +16,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-
+import { RouterLink, } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import {
   AuthUser,
@@ -52,6 +52,7 @@ const passwordMatchValidator: ValidatorFn = (
     HeaderComponent,
     AppInputComponent,
     AppButtonComponent,
+    RouterLink,
   ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',

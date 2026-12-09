@@ -444,19 +444,8 @@
       }
 
       .pets-empty {
-        padding: var(--spacing-2xl) var(--spacing-xl);
+        padding: var(--spacing-2xl);
         text-align: center;
-        color: var(--color-text-secondary);
-
-        h3 {
-          margin: var(--spacing-md) 0 var(--spacing-sm);
-          color: var(--color-text-primary);
-        }
-
-        p {
-          margin-bottom: var(--spacing-lg);
-          line-height: var(--line-height-normal);
-        }
       }
 
       .pets-message {

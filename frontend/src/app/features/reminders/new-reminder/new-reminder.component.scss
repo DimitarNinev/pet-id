@@ -10,10 +10,21 @@
       border-radius: var(--radius-xl);
       box-shadow: var(--shadow-xl);
 
+      .panel-heading {
+        h2 {
+          margin: 0;
+        }
+      }
+
+      .empty-state {
+        padding: var(--spacing-2xl);
+        text-align: center;
+      }
+
       .selected-animal {
         font-size: var(--font-size-sm);
       }
-      
+
       .animal-field {
         margin-top: var(--spacing-xl);
 

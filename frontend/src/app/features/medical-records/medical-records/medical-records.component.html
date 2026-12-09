@@ -3,16 +3,15 @@
 
   <main>
     <div class="header">
-      <h1>Медицинска история</h1>
+      <h1>Медицинска история{{ animalName() ? ' на ' + animalName() : '' }}</h1>
       <p>Преглед на медицинските записи.</p>
     </div>
 
     <div class="create-record-section">
       <div class="panel-heading">
         <div>
-          @if (animalName()) {
-          <h2 class="name">{{ animalName() }}</h2>
-          }
+          <h2>{{userRole() === 'OWNER' ? 'Лични и медицински бележки' : 'Mедицински бележки'}}</h2>
+          <small>{{ records().length !== 0 ? '' : records().length + ' бележки' }}</small>
         </div>
 
         <div class="heading-actions">
@@ -54,7 +53,7 @@
 
       } @else if (records().length === 0) {
       <div class="empty-state">
-        <h2>Все още няма записи</h2>
+        <h3>Все още няма записи</h3>
         <p>Медицинските събития ще се показват тук.</p>
       </div>
       } @else {

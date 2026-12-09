@@ -190,13 +190,21 @@
 
         .delete-confirm {
           display: grid;
-          gap: var(--spacing-xs);
+          flex: 1;
+          text-align: center;
+          gap: var(--spacing-md);
           margin-top: var(--spacing-sm);
           padding: var(--spacing-sm) var(--spacing-md);
           border-radius: var(--radius-md);
           background: var(--bg-red);
           color: var(--color-danger);
           font-size: var(--font-size-sm);
+
+          .actions {
+            display: flex;
+            justify-content: center;
+            gap: var(--spacing-sm);
+          }
         }
       }
     }
@@ -216,13 +224,7 @@
 
     .state-message {
       padding: var(--spacing-2xl);
-      color: var(--color-text-secondary);
       text-align: center;
-
-      h3 {
-        margin: 0 0 var(--spacing-sm);
-        color: var(--color-text-primary);
-      }
 
       .loader {
         display: inline-block;
@@ -271,6 +273,10 @@
         .document-item {
           flex-direction: column;
 
+          .delete-confirm {
+            width: stretch;
+          }
+
           .edit {
             width: stretch;
           }
@@ -280,6 +286,10 @@
       .item-actions {
         width: 100%;
         flex-direction: column;
+      }
+
+      .actions-btn {
+        display: block;
       }
     }
   }

@@ -7,7 +7,7 @@ import {
     signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, finalize, switchMap } from 'rxjs';
 
@@ -15,17 +15,19 @@ import { HeaderComponent } from '../../components/header/header.component';
 import { VetsService } from '../../core/services/vets.service';
 import { Vet } from '../../models/vet.model';
 import { AppInputComponent } from "../../components/app-input/app-input";
+import { AppButtonComponent } from '../../components/app-button/app-button';
 
 @Component({
     selector: 'app-clinics',
     standalone: true,
-    imports: [CommonModule, FormsModule, HeaderComponent, AppInputComponent],
+    imports: [CommonModule, FormsModule, HeaderComponent, AppInputComponent, AppButtonComponent],
     templateUrl: './clinics.component.html',
     styleUrl: './clinics.component.scss',
 })
 export class ClinicsComponent implements OnInit {
     private readonly destroyRef = inject(DestroyRef);
     private readonly vetsService = inject(VetsService);
+    private readonly location = inject(Location);
 
     private readonly searchSubject = new Subject<string>();
 
@@ -120,5 +122,9 @@ export class ClinicsComponent implements OnInit {
             .join(', ');
 
         return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchQuery)}`;
+    }
+
+    cancel(): void {
+        this.location.back();
     }
 }

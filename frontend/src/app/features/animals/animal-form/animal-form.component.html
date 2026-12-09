@@ -121,11 +121,11 @@
 
         @if (createdAnimalId()) {
         <app-button class="button" type="button" [disabled]="isSubmitting()" (click)="retryPhotoUpload()">
-          {{ isSubmitting() ? 'Качване...' : 'Опитай отново →' }}
+          {{ isSubmitting() ? 'Качване...' : 'Опитай отново' }}
         </app-button>
         } @else {
         <app-button class="button" type="submit" [disabled]="isSubmitting()">
-          {{ isSubmitting() ? 'Записване...' : 'Запази любимеца →' }}
+          {{ isSubmitting() ? 'Записване...' : 'Запази любимеца' }}
         </app-button>
         }
       </div>

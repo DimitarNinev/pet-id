@@ -10,6 +10,12 @@
             border-radius: var(--radius-xl);
             box-shadow: var(--shadow-xl);
 
+            .panel-heading {
+                h2 {
+                    margin: 0;
+                }
+            }
+
             .field-label {
                 display: block;
                 margin-bottom: var(--spacing-sm);
@@ -101,6 +107,7 @@
         }
 
         .empty-state {
+            padding: var(--spacing-2xl);
             text-align: center;
         }
 

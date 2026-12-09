@@ -276,18 +276,7 @@
       .state-message,
       .empty-state {
         padding: var(--spacing-2xl);
-        color: var(--color-text-secondary);
         text-align: center;
-
-        p {
-          font-size: var(--font-size-xs);
-          line-height: var(--line-height-normal);
-        }
-
-        h3 {
-          margin: var(--spacing-md) 0 var(--spacing-sm);
-          font-size: var(--font-size-lg);
-        }
 
         &.error {
           color: var(--color-danger);
@@ -317,6 +306,12 @@
             transform: rotate(360deg);
           }
         }
+      }
+
+      .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--spacing-md);
       }
     }
   }
@@ -398,6 +393,10 @@
             }
           }
         }
+      }
+
+      .form-actions {
+        display: block;
       }
     }
   }

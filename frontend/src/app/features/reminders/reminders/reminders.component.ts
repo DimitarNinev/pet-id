@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, finalize } from 'rxjs';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule, DatePipe, Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { RemindersService } from '../../../core/services/reminders.service';
 import {
@@ -32,6 +32,7 @@ export class RemindersComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly remindersService = inject(RemindersService);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
 
   readonly reminders = signal<Reminder[]>([]);
   readonly isLoading = signal(true);
@@ -283,5 +284,9 @@ export class RemindersComponent implements OnInit {
           );
         },
       });
+  }
+
+  cancel(): void {
+    this.location.back();
   }
 }
