@@ -1,9 +1,12 @@
+import { Transform } from 'class-transformer';
+import { E164_PATTERN, PHONE_ERROR_MESSAGE, normalizePhone } from '../../common/phone.js';
 import {
   IsEmail,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
+  Matches,
 } from 'class-validator';
 
 export class UpdateProfileDto {
@@ -22,9 +25,9 @@ export class UpdateProfileDto {
   email!: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(30)
-  phone?: string;
+  @Transform(({ value }) => (typeof value === 'string' ? normalizePhone(value) : value))
+  @Matches(E164_PATTERN, { message: PHONE_ERROR_MESSAGE })
+  phone?: string | null;
 
   @IsOptional()
   @IsString()

@@ -16,11 +16,12 @@ import { VetsService } from '../../core/services/vets.service';
 import { Vet } from '../../models/vet.model';
 import { AppInputComponent } from "../../components/app-input/app-input";
 import { AppButtonComponent } from '../../components/app-button/app-button';
+import { PhonePipe } from '../../core/pipes/phone.pipe';
 
 @Component({
     selector: 'app-clinics',
     standalone: true,
-    imports: [CommonModule, FormsModule, HeaderComponent, AppInputComponent, AppButtonComponent],
+    imports: [CommonModule, FormsModule, HeaderComponent, AppInputComponent, AppButtonComponent, PhonePipe],
     templateUrl: './clinics.component.html',
     styleUrl: './clinics.component.scss',
 })

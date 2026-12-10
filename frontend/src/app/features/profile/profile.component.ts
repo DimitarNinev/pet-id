@@ -27,6 +27,7 @@ import {
 import { AppInputComponent } from '../../components/app-input/app-input';
 import { AppButtonComponent } from '../../components/app-button/app-button';
 import { HeaderComponent } from '../../components/header/header.component';
+import { formatPhone } from '../../core/utils/phone';
 
 const passwordMatchValidator: ValidatorFn = (
   control: AbstractControl,
@@ -122,7 +123,7 @@ export class ProfileComponent implements OnInit {
             firstName: user.firstName,
             lastName: user.lastName,
             email: user.email,
-            phone: user.phone ?? '',
+            phone: formatPhone(user.phone),
             clinicName: user.clinicName ?? '',
             clinicAddress: user.clinicAddress ?? '',
             city: user.city ?? '',

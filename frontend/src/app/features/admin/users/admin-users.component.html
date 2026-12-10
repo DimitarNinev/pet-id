@@ -144,7 +144,7 @@
                             </div>
                         </td>
 
-                        <td>{{ user.phone || '—' }}</td>
+                        <td>{{ (user.phone | phone) || '—' }}</td>
 
                         <td>
                             <span class="role-badge" [ngClass]="'role-' + user.role.toLowerCase()">

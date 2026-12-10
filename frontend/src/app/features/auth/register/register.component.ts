@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppInputComponent } from "../../../components/app-input/app-input";
 import { AppButtonComponent } from "../../../components/app-button/app-button";
+import { phoneValidator } from '../../../core/utils/phone';
 
 @Component({
   selector: 'app-register',
@@ -133,8 +134,7 @@ export class RegisterComponent {
         if (role === 'VET') {
           phoneControl.setValidators([
             Validators.required,
-            Validators.pattern(/^(?=(?:\D*\d){7,15}\D*$)\+?[0-9\s()-]+$/),
-            Validators.maxLength(30),
+            phoneValidator,
           ]);
         } else {
           phoneControl.clearValidators();

@@ -1,4 +1,5 @@
-
+import { Transform } from 'class-transformer';
+import { E164_PATTERN, PHONE_ERROR_MESSAGE, normalizePhone } from '../../common/phone.js';
 import {
   IsEmail,
   IsIn,
@@ -6,6 +7,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  Matches
 } from 'class-validator';
 
 export class RegisterDto {
@@ -27,9 +29,9 @@ export class RegisterDto {
   password!: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(30)
-  phone?: string;
+  @Transform(({ value }) => (typeof value === 'string' ? normalizePhone(value) : value))
+  @Matches(E164_PATTERN, { message: PHONE_ERROR_MESSAGE })
+  phone?: string | null;
 
   @IsOptional()
   @IsString()

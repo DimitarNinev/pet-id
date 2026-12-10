@@ -13,13 +13,14 @@ import { forkJoin } from 'rxjs';
 import { AdminService } from '../services/admin.service';
 import { AdminUser } from '../../../models/admin.model';
 import { AppInputComponent } from '../../../components/app-input/app-input';
+import { PhonePipe } from '../../../core/pipes/phone.pipe';
 
 type UserRoleFilter = 'ALL' | 'OWNER' | 'VET' | 'ADMIN';
 
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [CommonModule, DatePipe, FormsModule, AppInputComponent],
+  imports: [CommonModule, DatePipe, FormsModule, AppInputComponent, PhonePipe],
   templateUrl: './admin-users.component.html',
   styleUrl: './admin-users.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

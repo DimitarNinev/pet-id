@@ -11,11 +11,12 @@ import { forkJoin } from 'rxjs';
 import { AdminService } from '../services/admin.service';
 import { AdminUser, PendingVet } from '../../../models/admin.model';
 import { AppButtonComponent } from '../../../components/app-button/app-button';
+import { PhonePipe } from '../../../core/pipes/phone.pipe';
 
 @Component({
     selector: 'app-admin-vets',
     standalone: true,
-    imports: [CommonModule, DatePipe, AppButtonComponent],
+    imports: [CommonModule, DatePipe, AppButtonComponent, PhonePipe],
     templateUrl: './admin-vets.component.html',
     styleUrl: './admin-vets.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

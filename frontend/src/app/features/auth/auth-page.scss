@@ -232,6 +232,10 @@
                     line-height: var(--line-height-normal);
                     margin: var(--spacing-md) 0 var(--spacing-lg);
                 }
+
+                &.status-message {
+                    color: var(--color-warning);
+                }
             }
 
             form {
@@ -335,6 +339,7 @@
                 a {
                     color: var(--color-primary);
                     font-weight: var(--font-weight-bold);
+                    margin: 0 var(--spacing-md);
 
                     &:hover {
                         text-decoration: underline;
