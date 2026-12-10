@@ -252,6 +252,24 @@
               }
             }
 
+            .delete-confirm {
+              display: grid;
+              flex: 1;
+              text-align: center;
+              gap: var(--spacing-md);
+              margin-top: var(--spacing-sm);
+              padding: var(--spacing-sm) var(--spacing-md);
+              border-radius: var(--radius-md);
+              color: var(--color-danger);
+              font-size: var(--font-size-sm);
+
+              .actions {
+                display: flex;
+                justify-content: center;
+                gap: var(--spacing-sm);
+              }
+            }
+
             .action-btns {
               display: flex;
               gap: var(--spacing-sm);
@@ -385,9 +403,9 @@
 
             .action-btns {
               flex-basis: 100%;
+              display: grid;
 
               .btn {
-                flex: 1;
                 font-size: 12px;
               }
             }

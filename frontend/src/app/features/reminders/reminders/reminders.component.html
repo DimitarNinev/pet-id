@@ -279,12 +279,14 @@
           </div>
 
           <div class="reminder-status">
+            @if (!confirmDeleteId()) {
             <span class="status-label" [class.overdue]="reminder.status === 'OVERDUE'"
               [class.completed]="isClosed(reminder)" [attr.title]="getArchiveHint(reminder)">
               {{ getStatusLabel(reminder.status) }}
             </span>
 
             <small>{{ getDaysLabel(reminder) }}</small>
+            }
 
             @if (getArchiveHint(reminder); as hint) {
             <small class="archive-hint" [title]="hint">
@@ -301,6 +303,21 @@
             }
 
             @if (reminder.source === 'PERSONAL') {
+            @if (confirmDeleteId() === reminder.id) {
+            <div class="delete-confirm">
+              <span>Да изтрия ли това напомняне?</span>
+
+              <div class="actions">
+                <app-button type="reset" class="button no-margin" [small]="true" (btnClick)="cancelDelete()">
+                  Не
+                </app-button>
+                <app-button type="button" class="button no-margin danger" [small]="true"
+                  [disabled]="actionId() === reminder.id" (btnClick)="removeReminder(reminder)">
+                  {{ actionId() === reminder.id ? 'Изтриване...' : 'Да, изтрий' }}
+                </app-button>
+              </div>
+            </div>
+            } @else {
             <div class="action-btns">
               @if (reminder.status === 'COMPLETED') {
               <a class="btn" (click)="reopenReminder(reminder)">
@@ -316,10 +333,11 @@
               </a>
               }
 
-              <a class="btn" (click)="removeReminder(reminder)">
+              <a class="btn" (click)="askDelete(reminder)">
                 Изтрий
               </a>
             </div>
+            }
             }
           </div>
         </article>

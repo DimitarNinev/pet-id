@@ -40,6 +40,9 @@ export class RemindersComponent implements OnInit {
 
   /** id на напомнянето, по което в момента се изпълнява действие. */
   readonly actionId = signal<string | null>(null);
+
+  /** Напомнянето, за което се пита "Да изтрия ли?". */
+  readonly confirmDeleteId = signal<string | null>(null);
   readonly successMessage = signal('');
 
   readonly activeFilter = signal<ReminderFilter>('ALL');
@@ -104,6 +107,7 @@ export class RemindersComponent implements OnInit {
 
   setFilter(filter: ReminderFilter): void {
     this.activeFilter.set(filter);
+    this.confirmDeleteId.set(null);
     this.successMessage.set('');
   }
 
@@ -219,8 +223,17 @@ export class RemindersComponent implements OnInit {
     );
   }
 
+  askDelete(reminder: Reminder): void {
+    this.successMessage.set('');
+    this.confirmDeleteId.set(reminder.id);
+  }
+
+  cancelDelete(): void {
+    this.confirmDeleteId.set(null);
+  }
+
   removeReminder(reminder: Reminder): void {
-    if (reminder.source !== 'PERSONAL') {
+    if (reminder.source !== 'PERSONAL' || this.actionId() === reminder.id) {
       return;
     }
 
@@ -236,6 +249,7 @@ export class RemindersComponent implements OnInit {
       )
       .subscribe({
         next: () => {
+          this.confirmDeleteId.set(null);
           this.reminders.update((items) =>
             items.filter((item) => item.id !== reminder.id),
           );

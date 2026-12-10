@@ -263,6 +263,10 @@
               h3 {
                 margin: var(--spacing-xs) 0;
                 font-size: var(--font-size-base);
+
+                &:first-of-type {
+                  color: var(--color-primary);
+                }
               }
 
               p {
@@ -276,14 +280,6 @@
                 font-size: 0.85em;
                 font-weight: var(--font-weight-regular);
                 white-space: nowrap;
-              }
-
-              .pet-species {
-                color: var(--color-primary);
-                ;
-                font-size: var(--font-size-xs);
-                font-weight: var(--font-weight-bold);
-                text-transform: uppercase;
               }
 
               .details-button {
