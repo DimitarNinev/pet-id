@@ -23,7 +23,7 @@
         </div>
       </div>
 
-      @if (records().length > 0) {
+      @if (records().length > 0 && userRole() === 'OWNER') {
       <div class="filters">
         <a [class.active]="activeFilter() === 'ALL'" (click)="setFilter('ALL')">
           Всички

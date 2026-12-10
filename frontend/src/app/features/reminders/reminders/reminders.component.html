@@ -296,9 +296,9 @@
 
             @if (reminder.source === 'MEDICAL' && !isClosed(reminder)) {
             <div class="action-btns">
-              <a class="btn" (click)="completeMedicalReminder(reminder)">
+              <app-button class="button no-margin" [small]="true" (btnClick)="completeMedicalReminder(reminder)">
                 Изпълнено
-              </a>
+              </app-button>
             </div>
             }
 
@@ -320,22 +320,23 @@
             } @else {
             <div class="action-btns">
               @if (reminder.status === 'COMPLETED') {
-              <a class="btn" (click)="reopenReminder(reminder)">
+              <app-button class="button no-margin" [small]="true" (btnClick)="reopenReminder(reminder)">
                 Върни
-              </a>
+              </app-button>
+              
               } @else {
-              <a class="btn" (click)="completeReminder(reminder)">
+              <app-button class="button no-margin" [small]="true" (btnClick)="completeReminder(reminder)">
                 Изпълнено
-              </a>
+              </app-button>
 
-              <a class="btn" (click)="editReminder(reminder)">
+              <app-button class="button no-margin" [small]="true" (btnClick)="editReminder(reminder)">
                 Редактирай
-              </a>
+              </app-button>
               }
 
-              <a class="btn" (click)="askDelete(reminder)">
+              <app-button type="reset" class="button no-margin" [small]="true" (btnClick)="askDelete(reminder)">
                 Изтрий
-              </a>
+              </app-button>
             </div>
             }
             }

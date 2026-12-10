@@ -172,15 +172,15 @@
 
           @if (confirmDeleteId() !== doc.id) {
           <div class="item-actions">
-            <a class="btn" (click)="open(doc)">
-              Отвори
-            </a>
-            <a class="btn" (click)="startEdit(doc)">
-              Редактирай
-            </a>
-            <a class="btn" (click)="askDelete(doc)">
-              Изтрий
-            </a>
+            <app-button class="button no-margin" [small]="true" (btnClick)="open(doc)">
+                Отвори
+              </app-button>
+              <app-button class="button no-margin" [small]="true" (btnClick)="startEdit(doc)">
+                Редактирай
+              </app-button>
+              <app-button type="reset" class="button no-margin" [small]="true" (btnClick)="askDelete(doc)">
+                Изтрий
+              </app-button>
           </div>
           }
           }
