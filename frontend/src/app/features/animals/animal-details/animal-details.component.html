@@ -145,11 +145,11 @@
         }
 
         <div class="confirmation-actions">
-          <app-button class="button" type="reset" (click)="cancelDelete()" [disabled]="isDeleting()">
+          <app-button class="button" type="reset" [small]="true" (click)="cancelDelete()" [disabled]="isDeleting()">
             Отказ
           </app-button>
 
-          <app-button class="button" type="button" (click)="deleteAnimal()" [disabled]="isDeleting()">
+          <app-button class="button" type="button" [small]="true" (click)="deleteAnimal()" [disabled]="isDeleting()">
             {{ isDeleting() ? 'Изтриване...' : 'Да, изтрий' }}
           </app-button>
         </div>

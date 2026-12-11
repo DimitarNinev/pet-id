@@ -157,7 +157,7 @@
 
           @if (confirmDeleteId() === doc.id) {
           <div class="delete-confirm">
-            <span>Да изтрия ли „{{ doc.title }}“?<br> Това не може да се върне.</span>
+            <span>Да изтрия ли „{{ doc.title }}“?</span>
             <div class="actions">
               <app-button type="reset" class="button no-margin" [small]="true" (btnClick)="cancelDelete()">
                 Не

@@ -64,6 +64,8 @@ export class NewRecordsComponent implements OnInit {
   isSaving = false;
   saveError = '';
 
+  readonly selectedAnimalLabel = signal('');
+
   readonly animals = signal<Animal[]>([]);
   readonly isLoadingAnimals = signal(false);
   readonly animalLoadError = signal('');
@@ -80,9 +82,25 @@ export class NewRecordsComponent implements OnInit {
   ngOnInit(): void {
     this.animalId = this.route.snapshot.paramMap.get('animalId') ?? '';
 
-    if (!this.animalId) {
+    if (this.animalId) {
+      this.loadSelectedAnimal();
+    } else {
       this.loadAnimals();
     }
+  }
+
+  private loadSelectedAnimal(): void {
+    this.animalsService
+      .getById(this.animalId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (animal) => {
+          this.selectedAnimalLabel.set(`${animal.name} · ${animal.petId}`);
+        },
+        error: () => {
+          this.animalLoadError.set('Неуспешно зареждане на любимеца.');
+        },
+      });
   }
 
   loadAnimals(): void {
@@ -105,10 +123,11 @@ export class NewRecordsComponent implements OnInit {
       });
   }
 
-  selectAnimal(animalId: string): void {
+  selectAnimal(animal: Animal): void {
+    this.selectedAnimalLabel.set(`${animal.name} · ${animal.petId}`);
     this.router.navigate([
       '/animals',
-      animalId,
+      animal.id,
       'medical-records',
       'new',
     ]);

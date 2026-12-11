@@ -12,7 +12,7 @@
     @if (!animalId) {
     <section class="panel form-panel">
       <div class="panel-heading">
-        <h2>Избери любимец</h2>
+        <h2>Информация за бележката</h2>
       </div>
 
       @if (isLoadingAnimals()) {
@@ -38,7 +38,7 @@
 
         <div class="animal-selection">
           @for (animal of animals(); track animal.id) {
-          <a class="animal-card" (click)="selectAnimal(animal.id)">
+          <a class="animal-card" (click)="selectAnimal(animal)">
 
             <span class="animal-info">
               <strong>{{ animal.name }}</strong>
@@ -63,6 +63,10 @@
       <div class="panel-heading">
         <h2>Информация за бележката</h2>
       </div>
+
+      <p class="selected-animal">
+        Любимец: <strong>{{ selectedAnimalLabel()}}</strong>
+      </p>
 
       <form [formGroup]="recordForm" (ngSubmit)="createRecord()" novalidate>
         <div class="form-grid">

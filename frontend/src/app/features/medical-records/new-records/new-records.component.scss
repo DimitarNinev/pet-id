@@ -16,6 +16,14 @@
                 }
             }
 
+            .selected-animal {
+                font-size: var(--font-size-sm);
+            }
+
+            .animal-field {
+                margin-top: var(--spacing-xl);
+            }
+
             .field-label {
                 display: block;
                 margin-bottom: var(--spacing-sm);
@@ -81,7 +89,7 @@
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: var(--spacing-xl);
-                margin-top: var(--spacing-lg);
+                margin-top: var(--spacing-xl);
             }
 
             .form-description {
